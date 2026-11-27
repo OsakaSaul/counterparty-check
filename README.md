@@ -80,4 +80,4 @@ Static files. Serve `agent-manifest.json`, `*.network.json`, `links.json`, `brid
 
 ## Licence
 
-MIT (see `LICENSE`), except `runtime/` folders: Apache 2.0.
+MIT (see `LICENSE`), except `runtime/` folders: Apache 2.0 (see `NOTICE`).

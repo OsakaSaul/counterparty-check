@@ -1,0 +1,1 @@
+The folders site/runtime/ and caller/runtime/ are not covered by this licence: they are the browser runtime from the agentify-website skill of github.com/cognizant-ai-labs/agentic-web (itself a modified copy of nsdeploy's runtime), under the Apache License 2.0. See runtime/LICENSE.txt. They are copied unchanged.
