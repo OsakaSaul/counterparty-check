@@ -1,0 +1,75 @@
+{
+  "brand": "Invoice Desk",
+  "networks": [
+    {
+      "name": "invoice_desk",
+      "front_man": "invoice_desk",
+      "hocon": "./invoice_desk.network.json",
+      "description": "Ask what is on record about the business you are about to pay.",
+      "tags": [
+        "agentified-website",
+        "demo-caller"
+      ],
+      "sample_queries": [
+        "What is on record about who I am paying?",
+        "Is it safe to pay this invoice?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://foxapis.com"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls Counterparty Check, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "invoice_desk",
+    "front_man": "invoice_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#9a3d12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "invoice_desk",
+        "front_man": "invoice_desk",
+        "aliases": [
+          "invoice_desk"
+        ],
+        "url": "invoice_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_invoice"
+    ]
+  }
+}

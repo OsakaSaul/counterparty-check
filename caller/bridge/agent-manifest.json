@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "invoice_desk"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

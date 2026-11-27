@@ -1,0 +1,48 @@
+{
+  "brand": "Counterparty Check",
+  "networks": [
+    {
+      "name": "counterparty_check",
+      "front_man": "counterparty_desk",
+      "hocon": "./counterparty_check.network.json",
+      "description": "Ask what public records are filed under a business name. Every fact has its link. No score, no verdict.",
+      "tags": ["agentified-website", "public-records"],
+      "sample_queries": [
+        "What public records are under the name Intel?",
+        "I am about to pay an invoice from Stripe. What is on record under that name?",
+        "Show me one of the saved examples.",
+        "Is this company safe to pay?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": { "mode": "closed", "deny_origins": [], "note": "This network calls no other site. Other sites may call it." },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "counterparty_check",
+    "front_man": "counterparty_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#9a3d12" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "counterparty_check", "front_man": "counterparty_desk", "aliases": ["counterparty_check", "counterparty_desk"], "url": "counterparty_check" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": { "mode": "static", "self_contained_runtime": true, "browser_mock": false, "direct_byok": true, "direct_mcp_requires_cors": true, "public_mcp_facade": false },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["check_company", "get_page_state", "open_saved_example"]
+  }
+}

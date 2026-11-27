@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice Desk: a second site that asks Counterparty Check</title>
+  <meta name="description" content="A small demo site on a second origin. Its agent asks Counterparty Check, after you agree, what is on record under the name on an invoice.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Invoice Desk</h1>
+    <p class="lead">A demo of one agentic website calling another. This site keeps no records. Its agent can ask Counterparty Check, on a different origin, what is filed under the payee's name.</p>
+  </header>
+  <main>
+    <section aria-labelledby="invoice-heading">
+      <h2 id="invoice-heading">The invoice you are about to pay</h2>
+      <label for="payee">Name on the invoice</label>
+      <input id="payee" type="text" maxlength="120" placeholder="For example: Intel" title="The business asking to be paid, as written on the invoice">
+      <p class="note">Then ask below: “What is on record about who I am paying?” Nothing is sent to the other site until you agree on the card that appears.</p>
+    </section>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the invoice desk</h2>
+      <p class="assistant-note">Your messages and the name above go to the AI provider you choose in the settings below, using your own key. Only the payee's name goes to Counterparty Check, and only after you agree.</p>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer><p>Open source (MIT).</p></footer>
+</body>
+</html>
