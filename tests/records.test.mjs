@@ -49,3 +49,13 @@ test("no record is shown without its link, and there is never a verdict", async 
   assert.doesNotMatch(JSON.stringify(out), /\b(safe|trustworthy|legitimate|scam|fraud|risky)\b/i);
   assert.strictEqual((await checkCompany("x")).ok, false);
 });
+
+test("a refusal in words is shown as said, and a busy answer is asked once more", async () => {
+  const words = (text) => ({ ok: true, text: async () => JSON.stringify({ jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text }], isError: true } }) });
+  let calls = 0;
+  const busyThenDown = async () => { calls++; return words(calls === 1 ? "Too many searches at once. Wait a few seconds and try again. Nothing was counted.\n\nFull record: paid" : "The free lookup could not run just now. It was not counted.\n\nFull record: paid"); };
+  const out = await checkCompany("Example Widgets", { sources: ["raises"], fetchImpl: busyThenDown, retryAfterMs: 1 });
+  assert.equal(calls, 2);
+  assert.equal(out.findings[0].status, "not_checked");
+  assert.equal(out.findings[0].summary, "Not checked: The free lookup could not run just now. It was not counted.");
+});

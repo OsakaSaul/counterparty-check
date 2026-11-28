@@ -1,0 +1,304 @@
+{
+ "cases": [
+  {
+   "ok": true,
+   "asked": "Intel",
+   "checkedAt": "2026-11-28T04:30:50.199Z",
+   "findings": [
+    {
+     "source": "identity",
+     "label": "SEC company ID",
+     "status": "found",
+     "records": [
+      {
+       "name": "INTEL CORP",
+       "date": "2026-04-24",
+       "state": "CA",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=50863",
+       "cik": "50863"
+      }
+     ],
+     "similar": [
+      {
+       "name": "Action Intel Inc.",
+       "date": "2026-11-16",
+       "state": "KY",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2160558",
+       "cik": "2160558"
+      },
+      {
+       "name": "ADELAR INTEL, LLC",
+       "date": "2026-07-07",
+       "state": "DC",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2139729",
+       "cik": "2139729"
+      },
+      {
+       "name": "BFE Intel SPV, LP",
+       "date": "2026-01-22",
+       "state": "MD",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2101836",
+       "cik": "2101836"
+      },
+      {
+       "name": "IRIS Intel Inc.",
+       "date": "2026-01-15",
+       "state": "FL",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2104874",
+       "cik": "2104874"
+      },
+      {
+       "name": "Human Intel Institute",
+       "date": "2025-10-10",
+       "state": "OR",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2023181",
+       "cik": "2023181"
+      }
+     ],
+     "summary": "1 record under this name in what was returned (at most 10 rows per search). A matching name does not prove it is the same business: open the record to check."
+    },
+    {
+     "source": "raises",
+     "label": "Private fundraising notices (Form D)",
+     "status": "found",
+     "records": [
+      {
+       "name": "INTEL CORP",
+       "date": "2025-03-25",
+       "state": "CA",
+       "link": "https://www.sec.gov/Archives/edgar/data/50863/000095017225000078/primary_doc.xml"
+      }
+     ],
+     "similar": [
+      {
+       "name": "Action Intel Inc.",
+       "date": "2026-11-16",
+       "state": "KY",
+       "link": "https://www.sec.gov/Archives/edgar/data/2160558/000216055826000001/primary_doc.xml"
+      },
+      {
+       "name": "ADELAR INTEL, LLC",
+       "date": "2026-07-07",
+       "state": "DC",
+       "link": "https://www.sec.gov/Archives/edgar/data/2139729/000213972926000001/primary_doc.xml"
+      },
+      {
+       "name": "BFE Intel SPV, LP",
+       "date": "2026-01-22",
+       "state": "MD",
+       "link": "https://www.sec.gov/Archives/edgar/data/2101836/000210183626000001/primary_doc.xml"
+      },
+      {
+       "name": "IRIS Intel Inc.",
+       "date": "2026-01-15",
+       "state": "FL",
+       "link": "https://www.sec.gov/Archives/edgar/data/2104874/000210487426000001/primary_doc.xml"
+      },
+      {
+       "name": "Human Intel Institute",
+       "date": "2025-10-10",
+       "state": "OR",
+       "link": "https://www.sec.gov/Archives/edgar/data/2023181/000202318125000003/primary_doc.xml"
+      }
+     ],
+     "summary": "1 record under this name in what was returned (at most 10 rows per search). A matching name does not prove it is the same business: open the record to check."
+    },
+    {
+     "source": "layoffs",
+     "label": "State layoff notices (WARN)",
+     "status": "found",
+     "records": [
+      {
+       "name": "Intel Corporation (SC-12)",
+       "date": "2026-11-16",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation (SC-11)",
+       "date": "2026-11-16",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation (SC-9)",
+       "date": "2026-11-16",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation (Robert Noyce Building)",
+       "date": "2026-11-16",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation",
+       "date": "2026-10-22",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      }
+     ],
+     "similar": [
+      {
+       "name": "Intel Corporation - SC-12",
+       "date": "2026-09-18",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation - SC-11",
+       "date": "2026-09-18",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation, Inc. - SC-9",
+       "date": "2026-09-18",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation - Robert Noyce Building",
+       "date": "2026-09-18",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      },
+      {
+       "name": "Intel Corporation - SC-12",
+       "date": "2026-07-24",
+       "state": "CA",
+       "link": "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
+      }
+     ],
+     "summary": "5 records under this name in what was returned (at most 10 rows per search). A matching name does not prove it is the same business: open the record to check."
+    }
+   ],
+   "verdict": null,
+   "note": "This lists public records under the name you typed, each with its link. It does not say whether to deal with the business.",
+   "capturedOn": "2026-11-28"
+  },
+  {
+   "ok": true,
+   "asked": "Databricks",
+   "checkedAt": "2026-11-28T04:31:01.001Z",
+   "findings": [
+    {
+     "source": "identity",
+     "label": "SEC company ID",
+     "status": "found",
+     "records": [
+      {
+       "name": "Databricks, Inc.",
+       "date": "2026-08-27",
+       "state": "CA",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=1587468",
+       "cik": "1587468"
+      }
+     ],
+     "similar": [
+      {
+       "name": "HII Databricks-01, a Series of HII Databricks LLC",
+       "date": "2026-09-18",
+       "state": "NY",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2155287",
+       "cik": "2155287"
+      },
+      {
+       "name": "WCM Partners X, LLC - Series X4, Databricks",
+       "date": "2026-09-17",
+       "state": "CA",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2152500",
+       "cik": "2152500"
+      },
+      {
+       "name": "OKEANOS DATABRICKS 191 LLC",
+       "date": "2026-09-08",
+       "state": "VA",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2150919",
+       "cik": "2150919"
+      },
+      {
+       "name": "Databricks 1 Mar 2025 a Series of Moreno VC LLC",
+       "date": "2026-07-13",
+       "state": "DE",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2091400",
+       "cik": "2091400"
+      },
+      {
+       "name": "IPPE Co-Invest (Databricks) DE, L.P.",
+       "date": "2026-05-15",
+       "state": "NY",
+       "link": "https://www.sec.gov/edgar/browse/?CIK=2068018",
+       "cik": "2068018"
+      }
+     ],
+     "summary": "1 record under this name in what was returned (at most 10 rows per search). A matching name does not prove it is the same business: open the record to check."
+    },
+    {
+     "source": "raises",
+     "label": "Private fundraising notices (Form D)",
+     "status": "found",
+     "records": [
+      {
+       "name": "Databricks, Inc.",
+       "date": "2026-08-27",
+       "state": "CA",
+       "link": "https://www.sec.gov/Archives/edgar/data/1587468/000158746826000002/primary_doc.xml"
+      },
+      {
+       "name": "Databricks, Inc.",
+       "date": "2026-08-27",
+       "state": "CA",
+       "link": "https://www.sec.gov/Archives/edgar/data/1587468/000158746826000001/primary_doc.xml"
+      }
+     ],
+     "similar": [
+      {
+       "name": "HII Databricks-01, a Series of HII Databricks LLC",
+       "date": "2026-09-18",
+       "state": "NY",
+       "link": "https://www.sec.gov/Archives/edgar/data/2155287/000215528726000001/primary_doc.xml"
+      },
+      {
+       "name": "WCM Partners X, LLC - Series X4, Databricks",
+       "date": "2026-09-17",
+       "state": "CA",
+       "link": "https://www.sec.gov/Archives/edgar/data/2152500/000215250026000001/primary_doc.xml"
+      },
+      {
+       "name": "OKEANOS DATABRICKS 191 LLC",
+       "date": "2026-09-08",
+       "state": "VA",
+       "link": "https://www.sec.gov/Archives/edgar/data/2150919/000215091926000002/primary_doc.xml"
+      },
+      {
+       "name": "OKEANOS DATABRICKS 191 LLC",
+       "date": "2026-09-08",
+       "state": "VA",
+       "link": "https://www.sec.gov/Archives/edgar/data/2150919/000215091926000001/primary_doc.xml"
+      },
+      {
+       "name": "Databricks 1 Mar 2025 a Series of Moreno VC LLC",
+       "date": "2026-07-13",
+       "state": "DE",
+       "link": "https://www.sec.gov/Archives/edgar/data/2091400/000209140026000001/primary_doc.xml"
+      }
+     ],
+     "summary": "2 records under this name in what was returned (at most 10 rows per search). A matching name does not prove it is the same business: open the record to check."
+    },
+    {
+     "source": "layoffs",
+     "label": "State layoff notices (WARN)",
+     "status": "none_under_name",
+     "records": [],
+     "similar": [],
+     "summary": "Nothing under this exact name in state layoff notices that we hold. That is not a warning sign: many sound businesses have no such record."
+    }
+   ],
+   "verdict": null,
+   "note": "This lists public records under the name you typed, each with its link. It does not say whether to deal with the business.",
+   "capturedOn": "2026-11-28"
+  }
+ ]
+}

@@ -27,14 +27,30 @@ export function readReply(body) {
   const result = body.result || {};
   let data = result.structuredContent;
   if (!data) {
-    try { data = JSON.parse(result.content?.[0]?.text || ""); } catch { return { state: "error", message: "The answer could not be read." }; }
+    const text = String(result.content?.[0]?.text || "");
+    try { data = JSON.parse(text); } catch {
+      // A search the server did not run answers in words only ("Too many searches at once...", "The free lookup could not run just now..."): show those words.
+      const said = text.split("\n")[0].trim();
+      return { state: "error", message: result.isError && said ? said.slice(0, 240) : "The answer could not be read." };
+    }
   }
   if (data.limit_reached) return { state: "limit" };
   if (result.isError || data.error) return { state: "error", message: String(data.error || "The search did not run.") };
   return { state: "ok", rows: Array.isArray(data.results) ? data.results : [], data };
 }
 
-export async function runSource(key, name, { fetchImpl = fetch, signal } = {}) {
+const BUSY = /^Too many searches at once/;
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** One source. A "too many at once" answer is not counted by the server, so it is asked once more after a short wait. */
+export async function runSource(key, name, options = {}) {
+  const first = await askSource(key, name, options);
+  if (first.state !== "error" || !BUSY.test(first.message)) return first;
+  await pause(options.retryAfterMs ?? 8000);
+  return askSource(key, name, options);
+}
+
+async function askSource(key, name, { fetchImpl = fetch, signal } = {}) {
   const source = SOURCES[key];
   try {
     const response = await fetchImpl(ENDPOINT, {
@@ -89,13 +105,13 @@ export function candidates(name, reply) {
 }
 
 /** The whole check. sources: which record searches to run (each uses one free search). */
-export async function checkCompany(name, { sources = ["identity", "raises", "layoffs"], fetchImpl, signal } = {}) {
+export async function checkCompany(name, { sources = ["identity", "raises", "layoffs"], fetchImpl, signal, retryAfterMs } = {}) {
   const asked = String(name || "").trim();
   if (normalName(asked).length < 2) return { ok: false, reason: "Type the business name, at least two letters." };
   const findings = [];
   for (const key of sources) {
     if (!SOURCES[key]) continue;
-    findings.push(finding(key, asked, await runSource(key, asked, { fetchImpl, signal })));
+    findings.push(finding(key, asked, await runSource(key, asked, { fetchImpl, signal, retryAfterMs })));
   }
   return { ok: true, asked, checkedAt: new Date().toISOString(), findings, verdict: null,
     note: "This lists public records under the name you typed, each with its link. It does not say whether to deal with the business." };
