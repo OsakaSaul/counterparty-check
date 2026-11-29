@@ -299,6 +299,48 @@
    "verdict": null,
    "note": "This lists public records under the name you typed, each with its link. It does not say whether to deal with the business.",
    "capturedOn": "2026-11-28"
+  },
+  {
+   "ok": true,
+   "asked": "Peloton Interactive",
+   "checkedAt": "2026-11-29T05:08:40.198Z",
+   "findings": [
+    {
+     "source": "identity",
+     "label": "SEC company ID",
+     "status": "found",
+     "records": [
+      {
+       "name": "PELOTON INTERACTIVE, INC.",
+       "date": "2026-10-13",
+       "state": null,
+       "link": "https://www.sec.gov/edgar/browse/?CIK=1639825",
+       "cik": "1639825"
+      }
+     ],
+     "similar": [],
+     "summary": "1 record under this name in what was returned (at most 10 rows per search). A matching name does not prove it is the same business: open the record to check."
+    },
+    {
+     "source": "raises",
+     "label": "Private fundraising notices (Form D)",
+     "status": "none_under_name",
+     "records": [],
+     "similar": [],
+     "summary": "Nothing under this exact name in notices of a private sale of securities that we hold. That is not a warning sign: many sound businesses have no such record."
+    },
+    {
+     "source": "layoffs",
+     "label": "State layoff notices (WARN)",
+     "status": "none_under_name",
+     "records": [],
+     "similar": [],
+     "summary": "Nothing under this exact name in state layoff notices that we hold. That is not a warning sign: many sound businesses have no such record."
+    }
+   ],
+   "verdict": null,
+   "note": "This lists public records under the name you typed, each with its link. It does not say whether to deal with the business.",
+   "capturedOn": "2026-11-29"
   }
  ]
 }
