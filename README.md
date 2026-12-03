@@ -51,7 +51,7 @@ The visitor picks the provider and enters their own key in "AI model settings". 
 
 ## Run it
 
-Live: https://foxapis.com/agentic/ and the second site that calls it, https://foxapis.pages.dev/agentic-caller/
+Live: https://foxapis.com/agentic/?ref=gh-counterparty and the second site that calls it, https://foxapis.pages.dev/agentic-caller/
 
 On your own computer there is nothing to install or build. From the folder of this repository:
 
