@@ -14,17 +14,17 @@ const results = [];
 for (const [host, startPath] of [["counterparty.test", "/agentic/"], ["desk.test", "/"]]) {
   const context = await browser.newContext({ viewport: { width: 1000, height: 900 } });
   const leaks = [], providerCalls = [], searches = [];
-  const SECRETS = ["fxp_live_NOTAREALKEY1234567890", "badkey-one-XXXX", "badkey-two-YYYY"];
+  const SECRETS = ["fxp_live_NOTAREALKEY1234567890", "badkey-one-XXXX", "badkey-two-YYYY", "sk-" + "0123456789abcdef".repeat(2)];
   await context.route("**/*", async (route) => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     const carries = SECRETS.some((s) => request.url().includes(s) || (request.postData() || "").includes(s) || Object.values(request.headers()).some((v) => String(v).includes(s)));
-    if (url.hostname === "model.test") {
-      providerCalls.push({ path: url.pathname, auth: request.headers()["authorization"] || "" });
+    if (url.hostname === "model.test" || url.hostname === "api.deepseek.com") {
+      providerCalls.push({ host: url.hostname, path: url.pathname, auth: request.headers()["authorization"] || "" });
       if (url.pathname.endsWith("/chat/completions")) return route.fulfill({ status: 401, headers: cors, contentType: "application/json", body: JSON.stringify({ error: { message: "Incorrect API key provided" } }) });
-      return route.fulfill({ headers: cors, contentType: "application/json", body: JSON.stringify({ data: [{ id: "test-model" }] }) });
+      return route.fulfill({ headers: cors, contentType: "application/json", body: JSON.stringify({ data: [{ id: "test-model" }, { id: "deepseek-flash" }] }) });
     }
-    if (carries) leaks.push(url.href);
+    if (carries && url.hostname !== "api.deepseek.com") leaks.push(url.href);
     if (url.hostname === "foxapis.com") { searches.push(url.href); return route.abort(); }
     const base = SITES[url.hostname]; if (!base) return route.abort();
     const sitePath = url.hostname === "counterparty.test" && url.pathname.startsWith("/agentic/") ? url.pathname.slice("/agentic".length) : url.pathname;
@@ -66,6 +66,19 @@ for (const [host, startPath] of [["counterparty.test", "/agentic/"], ["desk.test
   await page.click("#ns-key-provider"); assert.ok(await page.locator("[data-ns-provider]").first().isVisible()); say("Try a different provider shows the provider list");
   const kept2 = await page.evaluate(() => JSON.stringify([...Object.entries(sessionStorage), ...Object.entries(localStorage)]));
   assert.ok(SECRETS.every((s) => !kept2.includes(s))); say("no key left in this browser after remove");
+
+  // T3977: the "Use my own AI key" button; T3978: a DeepSeek key keeps the DeepSeek settings
+  await page.goto(url); await page.waitForSelector("#ns-ownkey", { timeout: 20000 });
+  await page.locator("#ns-ownkey").scrollIntoViewIfNeeded(); const box = await page.locator("#ns-ownkey").boundingBox(), msgs = await page.locator("#ns-msgs").boundingBox(); assert.ok(box && box.width > 80 && box.y >= 0 && box.y + box.height <= 900 && box.y < msgs.y, "button not visible above the chat"); say("Use my own AI key button visible above the chat, in the chat header");
+  await page.click("#ns-ownkey"); assert.ok(await page.locator("#ns-key").isVisible()); assert.strictEqual(await page.evaluate(() => document.activeElement?.id), "ns-key"); say("button opens the panel with the key box focused");
+  await page.locator("[data-ns-provider='DeepSeek']").click({ trial: true }).catch(() => {}); await page.evaluate(() => document.querySelector("[data-ns-provider='DeepSeek']").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
+  const DS = "sk-" + "0123456789abcdef".repeat(2);
+  await page.fill("#ns-key", "  " + DS + "  "); await page.waitForTimeout(200);
+  assert.strictEqual(await page.inputValue("#ns-router"), "https://api.deepseek.com"); assert.strictEqual(await page.inputValue("#ns-model"), "deepseek-flash"); say("DeepSeek chosen, key pasted: settings kept");
+  await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("#ns-apply")]); await page.waitForSelector("#ns-input");
+  await page.fill("#ns-input", "hi"); await page.press("#ns-input", "Enter"); await page.waitForFunction(() => /invalid or switched off/.test(document.querySelector("#ns-msgs")?.innerText || ""), null, { timeout: 20000 });
+  const ds = providerCalls.filter((c) => c.host === "api.deepseek.com"); assert.ok(ds.some((c) => c.path.endsWith("/chat/completions") && c.auth === "Bearer " + DS), "chat did not go to DeepSeek with the trimmed key"); say("chat request went to api.deepseek.com with the trimmed key");
+  const dsk = await page.evaluate(() => JSON.stringify([...Object.entries(sessionStorage), ...Object.entries(localStorage)])); assert.ok(!dsk.includes(DS)); say("rejected DeepSeek key not kept");
   assert.deepStrictEqual(leaks, [], "a key reached a site: " + leaks.join(",")); say("no key ever sent to either site");
   assert.ok(providerCalls.every((c) => !c.auth.includes(SECRETS[0])), "FoxAPIs key reached provider"); say("FoxAPIs key never reached the provider");
   assert.strictEqual(searches.length, 0, "a record search ran: " + searches.join(",")); say("no record search used");

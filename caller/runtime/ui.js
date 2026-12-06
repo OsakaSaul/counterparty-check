@@ -42,8 +42,8 @@ export function explainProviderError(message) {
   if (!m) return null;
   const code = Number(m[1]);
   if (code === 401 || code === 403) return { rejected: true, text: "Your AI provider says this key is invalid or switched off, so it was removed from this browser. Check that you copied the whole key from the provider you picked, then paste it again or try a different provider." };
-  if (code === 402) return { rejected: false, text: "Your AI provider says this key has no credit left. Add credit on the provider's site, or try a provider with a free tier." };
-  if (code === 429) return { rejected: false, text: "Your AI provider says you are sending too many requests or have used up a free allowance. Wait a minute and try again, or try a different provider." };
+  if (code === 402) return { rejected: false, text: "Your AI provider says there is no balance on this key. Add balance on the provider's site, or try a provider with a free tier." };
+  if (code === 429) return { rejected: false, text: "Your AI provider says this key is rate limited right now (too many requests, or a free allowance used up). Wait a minute and try again, or try a different provider." };
   if (code >= 500) return { rejected: false, text: "Your AI provider had a problem on its side. Try again in a moment." };
   return null;
 }
@@ -106,6 +106,15 @@ export const API_KEY_PROVIDERS = [
     model: "gpt-5.5",
     keyPrefixes: ["sk-proj-", "sk-svcacct-"],
     accessNote: "Billing may be required",
+  },
+  {
+    // T3978: DeepSeek keys are "sk-" plus hex, with no prefix of their own, so this entry has none: the visitor picks it, and a pasted key keeps its settings.
+    name: "DeepSeek",
+    keyUrl: "https://platform.deepseek.com/api_keys",
+    router: "https://api.deepseek.com",
+    model: "deepseek-flash",
+    keyPrefixes: [],
+    accessNote: "Needs a balance on the account",
   },
   {
     name: "Anthropic",
@@ -329,6 +338,8 @@ fieldset.ns-w-row{min-width:0;margin:0;padding:0;border:0}
 .ns-hint{font-size:11px;color:var(--ns-muted,#777);margin-top:-2px}
 .ns-hint.warn{color:#b45309;font-weight:600}
 .ns-hint[hidden]{display:none}
+.ns-ownkey{background:var(--ns-primary,#2563eb);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.ns-ownkey:focus-visible{outline:3px solid #000;outline-offset:2px}
 .ns-key-actions{display:flex;flex-wrap:wrap;gap:6px}
 .ns-key-actions button.ghost{background:transparent;color:var(--ns-muted,#555);border:1px solid var(--ns-border,#bbb);padding:6px 9px;border-radius:6px;cursor:pointer;font:inherit}
 .ns-key-actions button[hidden]{display:none}
@@ -449,6 +460,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
         : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
+      <button class="ns-ownkey" id="ns-ownkey" type="button">Use my own AI key</button>
       <div class="ns-breadcrumb" id="ns-breadcrumb">${escapeHtml(location.host)}</div>
       <button class="ns-devtoggle" id="ns-devtoggle" title="Show the technical execution trace">⚙ Developer</button>
     </div>`;
@@ -1210,6 +1222,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     refreshKeyActions();
   };
   const openKeyBox = () => { root.querySelector(".ns-settings").open = true; keyEl.focus(); };
+  root.querySelector("#ns-ownkey").addEventListener("click", () => { openKeyBox(); keyEl.scrollIntoView({ block: "center", behavior: "smooth" }); });
   root.querySelector("#ns-key-change").addEventListener("click", () => { keyEl.value = ""; showKeyStatus("Paste the new key, then select Save and start.", ""); openKeyBox(); });
   removeKeyBtn.addEventListener("click", () => { forgetKey(); showKeyStatus("The saved key was removed from this browser. Paste another key to continue.", ""); openKeyBox(); });
   root.querySelector("#ns-key-provider").addEventListener("click", () => {
@@ -1310,6 +1323,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
           : "Your browser sends your key directly to the Provider URL above.";
     }
   };
+  let chosenProvider = null;
   const applyProviderDefaults = (provider, message) => {
     formProvider = provider;
     routerEl.value = provider.router;
@@ -1450,6 +1464,8 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     } else if (!provider && key) {
       // Another provider's settings must not stay with this key, and a real key never goes
       // to the mock. Then show the Provider URL and Model fields and ask for a check.
+      // T3978: a provider the visitor picked by hand keeps its settings for a key with no recognisable prefix (DeepSeek's "sk-..."); before this the paste wiped the choice.
+      if (formProvider && formProvider === chosenProvider) { setProfileHint(`Using ${formProvider.name}. Select Save and start.`); refreshKeyHelp(); refreshHint(); return; }
       if (formProvider) clearProviderDefaults(formProvider);
       if (byokRouter && isMockRouter(routerEl.value.trim())) routerEl.value = byokRouter;
       // An unknown key must not go to the router this site pays for. An empty box means
@@ -1480,6 +1496,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       const keyProvider = providerForApiKey(keyEl.value.trim());
       if (keyProvider && keyProvider !== provider) keyEl.value = "";
       refreshKeyHelp();
+      chosenProvider = provider;
       applyProviderDefaults(provider, `${provider.name} selected. Create a key in the new tab, then paste it here.`);
     });
   });
