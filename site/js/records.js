@@ -5,6 +5,10 @@
 //   - "nothing found" is never a finding, and a search that did not run is "not checked", never "nothing found"
 //   - every fact carries the link to the record it came from; there is no score and no verdict
 export const ENDPOINT = "https://foxapis.com/mcp/data";
+// The same four lookups are also served by the public free server, which has its own larger daily allowance and the tool names below (T3965).
+// The page uses it only when the visitor switched it on in their own browser (see app.js); everyone else stays on ENDPOINT.
+export const ENDPOINT_FREE = "https://foxapis.com/mcp/free";
+const FREE_TOOL = Object.freeze({ identity: "search_sec_company_ids", raises: "search_form_d_filers", layoffs: "search_layoff_notices", releases: "check_still_shipping" });
 
 const SUFFIX = /\b(?:incorporated|inc|corporation|corp|company|co|llc|l l c|ltd|limited|lp|l p|llp|plc|pbc|holdings?)\b/g;
 
@@ -36,7 +40,10 @@ export function readReply(body) {
   }
   if (data.limit_reached) return { state: "limit" };
   if (result.isError || data.error) return { state: "error", message: String(data.error || "The search did not run.") };
-  return { state: "ok", rows: Array.isArray(data.results) ? data.results : [], data };
+  // The still-shipping tool answers with the product it tracks and its dated entries, not with "results": read them as rows so a tracked tool is not shown as "nothing".
+  const rows = Array.isArray(data.results) ? data.results
+    : Array.isArray(data.entries) && data.name ? data.entries.map((e) => ({ name: data.name, date: e.date, link: e.link })) : [];
+  return { state: "ok", rows, data };
 }
 
 const BUSY = /^Too many searches at once/;
@@ -50,13 +57,14 @@ export async function runSource(key, name, options = {}) {
   return askSource(key, name, options);
 }
 
-async function askSource(key, name, { fetchImpl = fetch, signal } = {}) {
+async function askSource(key, name, { fetchImpl = fetch, signal, endpoint = ENDPOINT } = {}) {
   const source = SOURCES[key];
+  const tool = endpoint === ENDPOINT_FREE ? FREE_TOOL[key] : source.tool;
   try {
-    const response = await fetchImpl(ENDPOINT, {
+    const response = await fetchImpl(endpoint, {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: source.tool, arguments: { [source.arg]: name } } }),
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: { [source.arg]: name } } }),
     });
     if (!response.ok) return { state: "error", message: `The search answered ${response.status}.` };
     const text = await response.text();
@@ -85,7 +93,7 @@ export function splitRows(name, rows) {
 /** The finding for one source, in plain words with no judgement. */
 export function finding(key, name, reply) {
   const source = SOURCES[key];
-  if (reply.state === "limit") return { source: key, label: source.label, status: "not_checked", summary: "Not checked: today's free searches from this connection are used up.", records: [], similar: [] };
+  if (reply.state === "limit") return { source: key, label: source.label, status: "not_checked", reason: "limit", summary: "Not checked: the free searches from this connection are used up for now.", records: [], similar: [] };
   if (reply.state !== "ok") return { source: key, label: source.label, status: "not_checked", summary: `Not checked: ${reply.message}`, records: [], similar: [] };
   const { same, similar } = splitRows(name, reply.rows);
   if (!same.length) {
@@ -105,13 +113,13 @@ export function candidates(name, reply) {
 }
 
 /** The whole check. sources: which record searches to run (each uses one free search). */
-export async function checkCompany(name, { sources = ["identity", "raises", "layoffs"], fetchImpl, signal, retryAfterMs } = {}) {
+export async function checkCompany(name, { sources = ["identity", "raises", "layoffs"], fetchImpl, signal, retryAfterMs, endpoint } = {}) {
   const asked = String(name || "").trim();
   if (normalName(asked).length < 2) return { ok: false, reason: "Type the business name, at least two letters." };
   const findings = [];
   for (const key of sources) {
     if (!SOURCES[key]) continue;
-    findings.push(finding(key, asked, await runSource(key, asked, { fetchImpl, signal, retryAfterMs })));
+    findings.push(finding(key, asked, await runSource(key, asked, { fetchImpl, signal, retryAfterMs, endpoint })));
   }
   return { ok: true, asked, checkedAt: new Date().toISOString(), findings, verdict: null,
     note: "This lists public records under the name you typed, each with its link. It does not say whether to deal with the business." };

@@ -18,12 +18,13 @@
   <main>
     <section aria-labelledby="check-heading">
       <h2 id="check-heading">Check a name</h2>
-      <p class="note">No account and no AI key needed. Free searches: 10 in 24 hours from your connection; one check uses 3.</p>
+      <p class="note">No account and no AI key needed. Free searches: 10 in 24 hours from your connection; one check uses 3. The same name asked again within 24 hours from this browser uses none.</p>
       <form id="check-form">
         <label for="company">Business name</label>
         <div class="row">
           <input id="company" name="company" type="text" required minlength="2" maxlength="120" autocomplete="organization" placeholder="For example: Intel" title="The business name as it appears on its invoice, contract or website">
           <button type="submit" title="Search the public records under this exact name">Show the records</button>
+          <span id="check-busy" class="busy" role="status" aria-live="polite"></span>
         </div>
         <label class="tick" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"><input id="releases" type="checkbox"> It is a developer tool: add its latest release dates</label>
       </form>

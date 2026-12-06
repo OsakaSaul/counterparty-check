@@ -59,3 +59,30 @@ test("a refusal in words is shown as said, and a busy answer is asked once more"
   assert.equal(out.findings[0].status, "not_checked");
   assert.equal(out.findings[0].summary, "Not checked: The free lookup could not run just now. It was not counted.");
 });
+
+test("T3965: a tracked tool's dated entries are read as rows, so it is not shown as 'nothing'", () => {
+  const body = { result: { structuredContent: { name: "Supabase", slug: "supabase", entries: [{ date: "2026-12-01", link: "https://supabase.com/changelog/a" }], lookups_left: 5 } } };
+  const r = readReply(body);
+  assert.strictEqual(r.state, "ok");
+  assert.strictEqual(finding("releases", "Supabase", r).status, "found");
+  assert.strictEqual(finding("releases", "Supabase", readReply({ result: { structuredContent: { candidates: [] } } })).status, "none_under_name");
+});
+
+test("T3965: a search stopped by the limit says so with a reason, and is never 'nothing found'", () => {
+  const f = finding("raises", "Quiet Bakery", { state: "limit" });
+  assert.strictEqual(f.status, "not_checked");
+  assert.strictEqual(f.reason, "limit");
+  assert.doesNotMatch(f.summary, /Nothing under/);
+});
+
+test("T3965: the free-server path asks the free server with its own tool names", async () => {
+  const { ENDPOINT, ENDPOINT_FREE } = await import("../site/js/records.js");
+  const seen = [];
+  const fetchImpl = async (url, init) => { seen.push([url, JSON.parse(init.body).params.name]); return { ok: true, text: async () => JSON.stringify({ result: { structuredContent: { results: [], lookups_left: 9 } } }) }; };
+  await checkCompany("Intel", { fetchImpl, endpoint: ENDPOINT_FREE });
+  await checkCompany("Intel", { fetchImpl });
+  assert.deepStrictEqual(seen.slice(0, 3).map((s) => s[1]), ["search_sec_company_ids", "search_form_d_filers", "search_layoff_notices"]);
+  assert.ok(seen.slice(0, 3).every((s) => s[0] === ENDPOINT_FREE));
+  assert.deepStrictEqual(seen.slice(3).map((s) => s[1]), ["free_cik_lookup", "free_form_d_search", "free_warn_search"]);
+  assert.ok(seen.slice(3).every((s) => s[0] === ENDPOINT));
+});
