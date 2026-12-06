@@ -33,6 +33,20 @@ import { isPublisherFundedRouter } from "./engine.js";
 import { trustedHtml } from "./trusted-types.js";
 
 export const AI_MODEL_SETTINGS_LABEL = "AI model settings";
+// T3966: a FoxAPIs key (fxp_live_..., fxo_..., fxr_...) is not an AI provider key and must never be sent to a provider.
+export const FOXAPIS_KEY_PATTERN = /^fx[pro]_/i;
+export const FOXAPIS_KEY_MESSAGE = "That looks like a FoxAPIs key. This box needs an AI provider key (from OpenRouter, Groq, Google AI Studio or similar). FoxAPIs needs no key here. The key was not sent anywhere.";
+/** Plain words for a provider refusal such as "LLM HTTP 401: ...", or null when the text is not one. */
+export function explainProviderError(message) {
+  const m = /LLM HTTP (\d{3})/.exec(String(message || ""));
+  if (!m) return null;
+  const code = Number(m[1]);
+  if (code === 401 || code === 403) return { rejected: true, text: "Your AI provider says this key is invalid or switched off, so it was removed from this browser. Check that you copied the whole key from the provider you picked, then paste it again or try a different provider." };
+  if (code === 402) return { rejected: false, text: "Your AI provider says this key has no credit left. Add credit on the provider's site, or try a provider with a free tier." };
+  if (code === 429) return { rejected: false, text: "Your AI provider says you are sending too many requests or have used up a free allowance. Wait a minute and try again, or try a different provider." };
+  if (code >= 500) return { rejected: false, text: "Your AI provider had a problem on its side. Try again in a moment." };
+  return null;
+}
 export const API_KEY_HELP_URL = "https://ai.google.dev/gemini-api/docs/api-key";
 export const API_KEY_PROVIDERS = [
   // First, because sites built with the agentify-website skill use hosted Otari by default.
@@ -314,6 +328,10 @@ fieldset.ns-w-row{min-width:0;margin:0;padding:0;border:0}
 .ns-settings-advanced-body{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px}
 .ns-hint{font-size:11px;color:var(--ns-muted,#777);margin-top:-2px}
 .ns-hint.warn{color:#b45309;font-weight:600}
+.ns-hint[hidden]{display:none}
+.ns-key-actions{display:flex;flex-wrap:wrap;gap:6px}
+.ns-key-actions button.ghost{background:transparent;color:var(--ns-muted,#555);border:1px solid var(--ns-border,#bbb);padding:6px 9px;border-radius:6px;cursor:pointer;font:inherit}
+.ns-key-actions button[hidden]{display:none}
 `;
 
 const KIND_TAG = {
@@ -375,7 +393,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <div class="ns-key-providers">${providerLinksHtml}</div>
         <div class="ns-hint">Free tiers have usage limits and may vary by region. Other providers may require billing.</div>
       </div>
-      <label><span>API key <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your API key" required aria-required="true"></label>
+      <label><span>Your AI provider key (from OpenRouter, Groq, Google AI Studio or similar). This is not a FoxAPIs key; FoxAPIs needs no key here. <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your AI provider key" required aria-required="true"></label>
+      <div id="ns-key-status" class="ns-hint" role="status" aria-live="polite" hidden></div>
+      <div class="ns-key-actions" id="ns-key-actions">
+        <button id="ns-key-change" type="button" class="ghost">Change key</button>
+        <button id="ns-key-remove" type="button" class="ghost">Remove saved key</button>
+        <button id="ns-key-provider" type="button" class="ghost">Try a different provider</button>
+      </div>
       <div class="ns-openrouter-key" hidden>
         <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">Manage this key on OpenRouter <span aria-hidden="true">↗</span></a>
         <div class="ns-hint">See what it spends, set a spending limit, or revoke it.</div>
@@ -673,7 +697,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
     } catch (err) {
       turnStatusController.clear();
-      addBubble(msgs, "bot", "⚠️ " + err.message);
+      addBubble(msgs, "bot", "⚠️ " + (handleProviderRefusal(err) || err.message));
     } finally {
       turnStatusController.clear();
       if (activeTurnStream === stream) activeTurnStream = null;
@@ -1171,6 +1195,40 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     profileEl.value = profileStore.profiles.some((p) => p.id === selectedId) ? selectedId : "";
     deleteProfileBtn.disabled = !profileEl.value;
   };
+  // T3966: the key box is never a dead end. Change, remove and switch provider stay reachable, and a FoxAPIs key is stopped before it goes anywhere.
+  const keyStatusEl = root.querySelector("#ns-key-status");
+  const removeKeyBtn = root.querySelector("#ns-key-remove");
+  const showKeyStatus = (text, cls = "warn") => { keyStatusEl.hidden = !text; keyStatusEl.className = cls ? `ns-hint ${cls}` : "ns-hint"; keyStatusEl.textContent = text || ""; };
+  const refreshKeyActions = () => { removeKeyBtn.hidden = !(engine.byokKey && engine.byokKey !== "demo") && !selectedProfile?.key && !keyEl.value; };
+  const forgetKey = () => {
+    saveTabByokSetup(null);
+    if (selectedProfile?.id) { try { profileStore = deleteByokProfile(selectedProfile.id) || profileStore; } catch {} selectedProfile = getSelectedByokProfile(profileStore); }
+    engine.byokKey = "";
+    keyEl.value = "";
+    formProvider = null;
+    refreshProfileOptions(selectedProfile?.id || "");
+    refreshKeyActions();
+  };
+  const openKeyBox = () => { root.querySelector(".ns-settings").open = true; keyEl.focus(); };
+  root.querySelector("#ns-key-change").addEventListener("click", () => { keyEl.value = ""; showKeyStatus("Paste the new key, then select Save and start.", ""); openKeyBox(); });
+  removeKeyBtn.addEventListener("click", () => { forgetKey(); showKeyStatus("The saved key was removed from this browser. Paste another key to continue.", ""); openKeyBox(); });
+  root.querySelector("#ns-key-provider").addEventListener("click", () => {
+    root.querySelector(".ns-key-help").hidden = false;
+    root.querySelector(".ns-settings").open = true;
+    (root.querySelector("[data-ns-provider]") || keyEl).focus();
+  });
+  keyEl.addEventListener("input", () => { if (FOXAPIS_KEY_PATTERN.test(keyEl.value.trim())) showKeyStatus(FOXAPIS_KEY_MESSAGE); else showKeyStatus(""); refreshKeyActions(); });
+  refreshKeyActions();
+  /** A provider refusal in plain words; a rejected key is removed so it is not kept as the saved one. */
+  const handleProviderRefusal = (err) => {
+    const info = explainProviderError(err && err.message);
+    if (!info) return null;
+    if (info.rejected) forgetKey();
+    showKeyStatus(info.text);
+    root.querySelector(".ns-settings").open = true;
+    if (info.rejected) keyEl.focus();
+    return info.text;
+  };
   const setProfileHint = (text = profileStorageText, cls = "") => {
     profileHintEl.className = cls ? `ns-hint ${cls}` : "ns-hint";
     profileHintEl.textContent = text;
@@ -1482,6 +1540,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       setProfileHint("API key is required. Paste your key above to continue.", "warn");
       root.querySelector(".ns-settings").open = true;
       keyEl.focus();
+      return;
+    }
+    if (FOXAPIS_KEY_PATTERN.test(key)) {
+      showKeyStatus(FOXAPIS_KEY_MESSAGE);
+      setProfileHint(FOXAPIS_KEY_MESSAGE, "warn");
+      openKeyBox();
       return;
     }
     if (!await validateConfiguredModel(false)) return;

@@ -68,6 +68,7 @@ This simple server is enough for the one site. To try one site calling another, 
 ```
 node --test tests/records.test.mjs
 PLAYWRIGHT_FROM=<folder with playwright in node_modules> node tests/two-sites.e2e.mjs
+PLAYWRIGHT_FROM=<folder with playwright in node_modules> node tests/key-flow.e2e.mjs
 ```
 
 The second runs both sites in a real browser on two origins with a **scripted** model and a stand-in record search: nothing is fetched from this site before the visitor agrees, the three agents run in order, the record search runs through this site's bridge and the answer returns with its record link. It does not show how a real model behaves.
