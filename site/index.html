@@ -17,13 +17,46 @@
   <link rel="alternate" type="text/plain" href="https://foxapis.com/agentic/llms.txt" title="llms.txt for AI agents">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Counterparty Check", "url": "https://foxapis.com/agentic/", "description": "Type a business name and see the public records filed under it, each with its link. No score and no verdict. An open agentic website that people and AI agents can both ask.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://opensource.org/license/mit", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "FoxAPIs", "url": "https://foxapis.com/"}}</script>
   
-  <link rel="stylesheet" href="styles.css?v=4015">
-  <link rel="stylesheet" href="assistant.css?v=4015">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+/* T4015c1: the FoxAPIs look: the same colour tokens, top menu and footer as every foxapis.com page (e.g. /pricing) */
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:#07090D;--bg2:#0C0F15;--bg3:#11151D;--bg4:#171C26;--border:rgba(255,255,255,0.05);--border2:rgba(255,255,255,0.10);--text:#D4DCEB;--muted:#8b95a7;--amber:#FFB347;--cyan:#41D9FA;--green:#4ADE80;--violet:#A78BFA;--sky:#38BDF8;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif}
+.mono{font-family:'JetBrains Mono',monospace}
+nav{position:sticky;top:0;z-index:200;background:rgba(7,9,13,0.96);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;gap:24px}
+.nav-logo{text-decoration:none}
+.nav-logo span{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600}
+.nav-links{display:flex;align-items:center;gap:16px;flex:1;justify-content:center}
+.nav-link{font-family:'JetBrains Mono',monospace;font-size:11px;color:#94A3B8;text-decoration:none;padding:4px 8px}
+.nav-link.active{color:var(--amber)}
+.nav-cta{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:7px 16px;border-radius:6px;background:var(--amber);color:#000;text-decoration:none}
+@media(max-width:900px){nav{padding:0 16px}.nav-links{display:none}}
+footer{border-top:1px solid var(--border);padding:32px 40px;background:var(--bg2);margin-top:60px}
+.footer-inner{max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.footer-link{font-family:'JetBrains Mono',monospace;font-size:11px;color:#94A3B8;text-decoration:none;margin-right:18px}
+.footer-link:hover{color:var(--amber)}
+@media(max-width:600px){footer{padding:28px 20px}}
+:where(a){color:#ffb347}
+  </style>
+  <link rel="stylesheet" href="styles.css?v=4015c1">
+  <link rel="stylesheet" href="assistant.css?v=4015c1">
   <script type="module" src="js/app.js?v=4015"></script>
-  <script type="module" src="site.js?v=4015"></script>
+  <script type="module" src="site.js?v=4015c1"></script>
 </head>
 <body>
-  <header>
+<nav>
+  <a class="nav-logo" href="/" title="Back to the FoxAPIs home page."><img class="fa-mark" src="/assets/fox-head.svg" alt="" width="18" height="18" style="height:18px;width:18px;vertical-align:middle;margin-right:6px;display:inline-block"><span style="color:#9CA3AF">fox</span><span style="color:#FFB347">apis</span><span style="color:#8b95a7">.com</span></a>
+  <div class="nav-links"><a class="nav-link" href="/combos" data-foxchat-id="fa-nav-mashups" title="Ready-made chains of two to five endpoints that answer one question end to end.">Mashups</a><a class="nav-link" href="/use-cases" data-foxchat-id="fa-nav-use-cases" title="Worked examples: a real job, and the calls that do it.">Use Cases</a><a class="nav-link" href="/tools/" data-foxchat-id="fa-nav-tools" title="Every endpoint, grouped by what it is for.">Tools</a><a class="nav-link" href="/apis/" data-foxchat-id="fa-nav-apis" title="Every endpoint with a real sample response, its price per call and code, with a free try.">APIs</a><a class="nav-link" href="/free/" data-foxchat-id="fa-nav-free" title="Free developer tools, free API pages and free datasets.">Free</a><a class="nav-link" href="/docs/" data-foxchat-id="fa-nav-docs" title="Authentication, rate limits, errors and one worked example per pack.">Docs</a><a class="nav-link" href="/demo" data-foxchat-id="fa-nav-demo" title="Run any endpoint against real data in the browser, with no key and nothing to install.">Demo</a><a class="nav-link" href="/augment" data-foxchat-id="fa-nav-augment" style="color:var(--amber);font-weight:700" title="Deep people and company intel your agent can call directly — what it is and how to wire it up.">Augment</a><a class="nav-link" href="/help" data-foxchat-id="fa-nav-help" title="Setup, key handling and troubleshooting, in short articles.">Help</a><a class="nav-link" href="/pricing" data-foxchat-id="fa-nav-pricing" title="Credit costs and plans — the one place a price is stated.">Pricing</a><style data-fa-navfit>@media (min-width:900px) and (max-width:1180px){nav{padding-left:16px!important;padding-right:16px!important;gap:8px!important}nav .nav-links{gap:0!important;margin:0!important;min-width:0}nav .nav-link{padding-left:4px!important;padding-right:4px!important;margin:0!important;font-size:11px!important;letter-spacing:0!important}nav .nav-cta{font-size:10px!important;padding:6px 8px!important;white-space:normal;line-height:1.25;max-width:130px}}</style></div>
+  <a class="nav-login" href="/login" data-foxchat-id="fa-nav-login" title="Already have a key or a plan? Sign in to see credits and manage keys" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:#9CA3AF;text-decoration:none;white-space:nowrap;flex-shrink:0;padding:4px 6px">Log in</a>
+  <a class="nav-cta" href="/trial" target="_blank" rel="noopener" data-foxchat-id="fa-nav-start-trial" title="Get a key and start calling. Your 10,000 credits arrive once you confirm your email. Nothing installs. Opens in a new tab.">Start with 10,000 credits</a>
+</nav>
+
+  <header class="head">
     <h1>Counterparty Check</h1>
     <p class="lead">Before you buy from, book, pay or partner with a business, pick the company you mean and see its public records. Every record has its link. No score, no verdict.</p>
   </header>
@@ -38,7 +71,7 @@
           <button type="submit" title="List the companies that hold this name; you then pick the one you mean">Find the company</button>
           <span id="check-busy" class="busy" role="status" aria-live="polite"></span>
         </div>
-        <label class="tick" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"><input id="releases" type="checkbox"> It is a developer tool: add its latest release dates</label>
+        <label class="tick" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"><input id="releases" type="checkbox" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"> It is a developer tool: add its latest release dates</label>
       </form>
       <p id="check-status" role="status" aria-live="polite"></p>
     </section>
@@ -74,8 +107,30 @@
       </ul>
     </section>
   </main>
-  <footer><p>Open source (MIT). <a href="https://github.com/OsakaSaul/counterparty-check" target="_blank" rel="noopener" title="The code of both sites on GitHub, in a new tab">Source code</a>. Records come through <a href="https://foxapis.com/?ref=counterparty-check" title="The data API behind this page">FoxAPIs</a>.</p>
-  <p>The Fox family: <a href="https://foxapis.com/" title="FoxAPIs, one key for people and company data">FoxAPIs</a> · <a href="https://foxplug.com/" title="FoxPlug, turn what you ship into posts">FoxPlug</a> · <a href="https://getfoxchat.com/" title="GetFoxChat, a chat widget for your site">GetFoxChat</a> · <a href="https://mentionfox.com/" title="MentionFox, research on people and companies">MentionFox</a> · <a href="https://mentionfox.com/lens" title="MentionFox Lens, the browser extension">MentionFox Lens</a> · <a href="https://foxapis.com/agentic/" title="Counterparty Check, public records under a business name">Counterparty Check</a> · <a href="https://foxapis.com/about/" title="About the Fox family">About</a></p></footer>
+  <footer>
+  <div class="footer-inner">
+    <div><img class="fa-mark" src="/assets/fox-head.svg" alt="" width="18" height="18" style="height:18px;width:18px;vertical-align:middle;margin-right:6px;display:inline-block"><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#9CA3AF">fox</span><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#FFB347">apis</span><span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:#8b95a7">.com</span></div>
+    <div>
+      <a class="footer-link" href="/tools/" data-foxchat-id="fa-footer-tools" title="Every endpoint, grouped by what it is for.">Tools</a>
+      <a class="footer-link" href="/integrations/" data-foxchat-id="fa-footer-integrations" title="Wiring for the tools you already run — n8n, Make, Cursor and the rest.">Integrations</a>
+      <a class="footer-link" href="/playground/" data-foxchat-id="fa-footer-playground" title="Try calls interactively before you write any code.">Playground</a>
+      <a class="footer-link" href="/pricing" data-foxchat-id="fa-footer-pricing" title="Credit costs and plans — the one place a price is stated.">Pricing</a>
+      <a class="footer-link" href="/login" data-foxchat-id="fa-footer-login" title="Already have a key or a plan? Sign in to see credits and manage keys">Log in</a>
+      <a class="footer-link" href="/terms" data-foxchat-id="fa-footer-terms" title="The terms for using FoxAPIs">Terms</a>
+      <a class="footer-link" href="/privacy" data-foxchat-id="fa-footer-privacy" title="What FoxAPIs keeps about you and why">Privacy</a>
+      <a class="footer-link" href="/mcp-server/" data-foxchat-id="fa-footer-mcp-servers" title="Data-source MCP servers: give your AI assistant Stack Overflow, PubMed, Bluesky and more">MCP servers</a>
+      <a class="footer-link" href="https://github.com/OsakaSaul/foxapis-examples" target="_blank" rel="noopener" data-foxchat-id="fa-footer-code-examples" title="Copy-paste quick-starts in curl, Python and JavaScript (GitHub, opens in a new tab)">Code examples</a>
+      <a class="footer-link" href="https://github.com/OsakaSaul/foxapis-sdk" target="_blank" rel="noopener" data-foxchat-id="fa-footer-sdks" title="Small JavaScript and Python clients for the API (GitHub, opens in a new tab)">SDKs</a>
+      <a class="footer-link" href="/docs/" data-foxchat-id="fa-footer-docs" title="Authentication, rate limits, errors and one worked example per pack.">Docs</a>
+      <a class="footer-link" href="/free/" data-foxchat-id="fa-footer-free-apis" title="Data lookups you can test without a key, with the official free source for each">Free APIs</a>
+      <a class="footer-link" href="/data/" data-foxchat-id="fa-footer-data" title="Every data page family, with its dates, method and sources">Data</a>
+      <a class="footer-link" href="/agents/blueprints/" data-foxchat-id="fa-footer-blueprints" title="Worked agent plans: the calls in order, real saved answers and the cost of a run">Agent blueprints</a>
+      <a class="footer-link" href="https://github.com/OsakaSaul/foxapis-datasets" target="_blank" rel="noopener" data-foxchat-id="fa-footer-datasets" title="Free weekly datasets as CSV and Parquet (GitHub, opens in a new tab)">Datasets</a><a class="footer-link" href="/tools/is-this-company-real/" data-foxchat-id="fa-footer-company-check" title="Free check of a company name or domain, with sources">Company check</a><a class="footer-link" href="/dead-apis/" data-foxchat-id="fa-footer-dead-apis" title="Data APIs that were shut down, are ending or were restricted">Dead APIs</a>
+    </div>
+  </div>
+  <div class="footer-note"><p>Open source (MIT). <a href="https://github.com/OsakaSaul/counterparty-check" target="_blank" rel="noopener" title="The code of both sites on GitHub, in a new tab">Source code</a>. Records come through <a href="https://foxapis.com/?ref=counterparty-check" title="The data API behind this page">FoxAPIs</a>.</p>
+  <p>The Fox family: <a href="https://foxapis.com/" title="FoxAPIs, one key for people and company data">FoxAPIs</a> · <a href="https://foxplug.com/" title="FoxPlug, turn what you ship into posts">FoxPlug</a> · <a href="https://getfoxchat.com/" title="GetFoxChat, a chat widget for your site">GetFoxChat</a> · <a href="https://mentionfox.com/" title="MentionFox, research on people and companies">MentionFox</a> · <a href="https://mentionfox.com/lens" title="MentionFox Lens, the browser extension">MentionFox Lens</a> · <a href="https://foxapis.com/agentic/" title="Counterparty Check, public records under a business name">Counterparty Check</a> · <a href="https://foxapis.com/about/" title="About the Fox family">About</a></p></div>
+</footer>
   <script type="module">document.querySelector("#network-url").textContent = new URL("counterparty_check", location.href).href;</script>
 </body>
 </html>

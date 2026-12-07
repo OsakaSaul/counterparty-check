@@ -2,8 +2,11 @@
 // the runtime's own consent and confirmation dialogs stay in place.
 const GREETING = "Give me a business name and I will list the public records filed under it, each with its link. I give no score and no verdict.";
 
+import { keepTips } from "./tips.js?v=4015c1";   // T4015c1: a tooltip on every chat control
+
 async function start() {
   const status = document.querySelector("#assistant-status");
+  keepTips(document.querySelector("#agent-app"));
   const siteBase = new URL("./", import.meta.url).href;
   try {
     const { boot } = await import("./runtime/index.js?v=3992");

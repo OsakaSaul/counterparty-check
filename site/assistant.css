@@ -1,21 +1,23 @@
-/* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
-.assistant { margin-top: 48px; }
+/* Assistant layout and colours, in the FoxAPIs dark look (T4015c1). */
+.assistant { margin-top: 24px; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
-   The chat background below also uses --ns-bg. White text sits on --ns-primary (the
-   visitor's messages, Send, and the chat form and settings buttons) and on --ns-accent
-   (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
+   The chat background below also uses --ns-bg. --ns-primary is FoxAPIs amber: the runtime puts white text on it,
+   so the rules further down give every control drawn on it dark text instead (white on amber fails contrast).
    --ns-accent also underlines the chat header. */
 #agent-app {
-  --ns-font: system-ui, sans-serif;
-  --ns-bg: #ffffff;
-  --ns-fg: #1f2328;
-  --ns-primary: #9a3d12;
-  --ns-accent: #9a3d12;
-  --ns-border: #d0d7de;
-  --ns-panelbg: #ffffff;
-  --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
+  --ns-font: 'Syne', system-ui, sans-serif;
+  --ns-bg: #0C0F15;
+  --ns-fg: #D4DCEB;
+  --ns-primary: #FFB347;
+  --ns-accent: #FFB347;
+  --ns-border: rgba(255, 255, 255, 0.14);
+  --ns-panelbg: #11151D;
+  --ns-msgbg: #171C26;
+  --ns-muted: #8b95a7;
+  --ns-user-bg: #FFB347;
+  --ns-user-fg: #07090D;
+  color-scheme: dark;
 }
 
 .assistant-panels {
@@ -34,7 +36,7 @@
 
 /* Site-wide form rules often stretch the runtime's own controls. Undo them here. */
 #agent-app input[type="checkbox"],
-#agent-app input[type="radio"] { width: auto; }
+#agent-app input[type="radio"] { width: auto; accent-color: #FFB347; }
 #agent-app .ns-header { flex-wrap: wrap; }
 /* Site label rules add margins and bold text, and the inputs inside the labels inherit
    the weight. */
@@ -50,17 +52,12 @@
 #agent-app .ns-w-toggle { font-size: 13px; }
 /* The runtime spaces its buttons with gap. A site's button margin pushes Send below the input. */
 #agent-app button { margin: 0; }
-/* Chat choices are buttons with a light background. A site's button color can hide their
-   titles. */
+/* Chat choices are buttons. Keep their titles in the text colour. */
 #agent-app .ns-w-choice { color: var(--ns-fg); }
 /* A site's button:hover background also reaches the runtime's plain buttons, behind
-   their dark text. Keep the runtime's own backgrounds. */
+   their text. Keep the runtime's own backgrounds. */
 #agent-app .ns-devtoggle:not(.on):hover,
 #agent-app .ns-modal-close:hover { background: transparent; }
-#agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
-/* The runtime's message rule hides the partner consent card's own background, and its
-   Decline label then has too little contrast. */
-#agent-app .ns-consent { background: #fffbeb; }
 /* While a consent card waits, the status line above it already says "Contacting", though
    nothing has been sent. Hide it until the visitor answers. */
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
@@ -72,19 +69,68 @@
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 
+/* T4015c1: the runtime draws some parts on fixed light backgrounds (white cards, pale badges). Give each the dark
+   FoxAPIs surface, so the light text colour stays readable. */
+#agent-app input:not([type="checkbox"]):not([type="radio"]),
+#agent-app select,
+#agent-app textarea { background: #07090D; color: var(--ns-fg); border-color: var(--ns-border); }
+#agent-app input::placeholder,
+#agent-app textarea::placeholder { color: var(--ns-muted); opacity: 1; }
+#agent-app input:focus-visible,
+#agent-app select:focus-visible,
+#agent-app textarea:focus-visible { outline: 2px solid #FFB347; outline-offset: 1px; }
+#agent-app :is(.ns-inputbar button, .ns-settings-body button:not(.ghost), .ns-consent-actions button:not(.ghost), .ns-linker-form button:not(.ghost), .ns-key-providers a.sel, .ns-key-providers a.sel small, .ns-node.active, .ns-ownkey, .ns-widget:not([style*="--w"]) .ns-w-btn:not(.ghost)) { color: #07090D; }
+#agent-app .ns-ownkey:focus-visible { outline-color: #EDF2F8; }
+#agent-app button:focus-visible,
+#agent-app a:focus-visible,
+#agent-app summary:focus-visible { outline: 2px solid #FFB347; outline-offset: 2px; }
+#agent-app .ns-anode,
+#agent-app .ns-tbox { background: var(--ns-panelbg); color: var(--ns-fg); }
+#agent-app .ns-tbox.leaf { background: transparent; }
+#agent-app .ns-tbox.active { background: color-mix(in srgb, #FFB347 14%, #11151D); }
+#agent-app .ns-widget { background: var(--ns-panelbg); }
+#agent-app .ns-w-choice,
+#agent-app .ns-w-choice:disabled:hover { background: #0C0F15; }
+#agent-app .ns-w-choice:hover:not(:disabled) { background: #171C26; }
+#agent-app .ns-consent { background: color-mix(in srgb, #FFB347 8%, #171C26); border-color: rgba(255, 179, 71, 0.55); }
+#agent-app .ns-consent-req { color: var(--ns-muted); }
+#agent-app .ns-consent-actions button.ghost { color: #FFB347; border-color: rgba(255, 179, 71, 0.55); }
+#agent-app .ns-consent-done { color: #4ADE80; }
+#agent-app .ns-linker { background: color-mix(in srgb, #38BDF8 8%, #171C26); border-color: rgba(56, 189, 248, 0.55); }
+#agent-app .ns-llmbadge.mock { background: rgba(255, 179, 71, 0.12); color: #FFB347; border-color: rgba(255, 179, 71, 0.45); }
+#agent-app .ns-llmbadge.real { background: rgba(74, 222, 128, 0.12); color: #4ADE80; border-color: rgba(74, 222, 128, 0.45); }
+#agent-app .ns-llmbadge.pending { background: rgba(56, 189, 248, 0.12); color: #38BDF8; border-color: rgba(56, 189, 248, 0.45); }
+#agent-app .ns-llmbadge.error { background: rgba(239, 68, 68, 0.14); color: #FCA5A5; border-color: rgba(239, 68, 68, 0.5); }
+#agent-app .ns-ready { color: #4ADE80; background: rgba(74, 222, 128, 0.08); border-top-color: rgba(74, 222, 128, 0.3); }
+#agent-app .ns-hint.warn { color: #FFB347; }
+#agent-app .ns-node.origin { background: rgba(255, 179, 71, 0.12); border-color: rgba(255, 179, 71, 0.55); }
+#agent-app .ns-row { background: #171C26; }
+#agent-app .ns-row.k-remote_call { background: color-mix(in srgb, #db2777 12%, #171C26); }
+#agent-app .ns-row.k-mcp_call { background: color-mix(in srgb, #0d9488 14%, #171C26); }
+#agent-app .ns-row.k-error,
+#agent-app .ns-row.status-error { background: color-mix(in srgb, #dc2626 14%, #171C26); }
+#agent-app .ns-row pre { background: #07090D; border-color: var(--ns-border); }
+#agent-app .ns-pill { background: #171C26; color: var(--ns-muted); }
+/* The agent details window (opened from an agent in the side panel). */
+:is(#agent-app, body) .ns-modal-card { background: #11151D; color: #D4DCEB; border: 1px solid rgba(255, 255, 255, 0.14); }
+:is(#agent-app, body) .ns-modal-card pre { background: #07090D; color: #D4DCEB; }
+:is(#agent-app, body) .ns-mact { background: #171C26; }
+:is(#agent-app, body) .ns-modal-close { color: #8b95a7; }
+
 /* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
-   Site h2 rules reach the heading, and the two buttons touch. A right margin keeps
-   wrapped buttons lined up on the left. */
-body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+   The heading and buttons get the page look; a right margin keeps wrapped buttons lined up on the left. */
+body > dialog { color: #D4DCEB; background: #11151D; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; }
+body > dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em 'Syne', system-ui, sans-serif; color: #EDF2F8; }
 body > dialog button { margin-right: 8px; }
 /* site.js's dialog: the details in two columns, and a plain decline button, so the two
    choices do not look the same. */
-.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; padding: 24px; font: 16px 'Syne', system-ui, sans-serif; }
 .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
-.assistant-review dt { font-weight: 600; }
+.assistant-review dt { font-weight: 600; color: #8b95a7; }
 .assistant-review dd { margin: 0; overflow-wrap: anywhere; }
 .assistant-review details { margin: 12px 0; }
-.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #D4DCEB; background: #07090D; padding: 8px; border-radius: 6px; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
