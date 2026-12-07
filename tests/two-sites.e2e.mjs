@@ -13,26 +13,37 @@ const rows = [{ name: "Stripe, Inc.", cik: 1691342, date: "2024-04-12", state: "
 
 const seen = { agents: [], searches: 0, partnerTexts: [], beforeConsent: [], consented: false };
 const call = (name, args) => ({ tool_calls: [{ index: 0, id: "c" + Math.random().toString(36).slice(2, 8), type: "function", function: { name, arguments: JSON.stringify(args) } }] });
-/* the scripted model: which agent is asking (from its instructions) and how many tool results it has, decides the next step */
+/* the scripted model: which agent is asking (from its instructions), the last user message and the tool results after it decide the next step.
+   T4015: the first question gets the companies that hold the name and a question; the visitor picks; the second question gets that company's records. */
 function script(body) {
   const system = String(body.messages.find((m) => m.role === "system")?.content || "");
-  const results = body.messages.filter((m) => m.role === "tool").map((m) => String(m.content));
+  const last = body.messages.map((m) => m.role).lastIndexOf("user");
+  const text = String(body.messages[last]?.content || "");
+  const results = body.messages.slice(last + 1).filter((m) => m.role === "tool").map((m) => String(m.content));
   const tools = (body.tools || []).map((t) => t.function.name);
   const who = /Invoice Desk assistant/.test(system) ? "invoice_desk" : /desk of the Counterparty Check/.test(system) ? "counterparty_desk" : /You read records/.test(system) ? "records_reader" : /You check a draft/.test(system) ? "evidence_checker" : "unknown";
-  seen.agents.push(`${who}:${results.length}`);
+  seen.agents.push(`${who}:${/SEC ID/.test(text) || /first one/.test(text) ? "picked:" : ""}${results.length}`);
   const pick = (re) => { const t = tools.find((n) => re.test(n)); assert.ok(t, `${who} was not offered a tool like ${re}; it has ${tools.join(",")}`); return t; };
   if (who === "invoice_desk") {
-    if (results.length === 0) return call(pick(/^website_get_invoice$/), {});
-    if (results.length === 1) return call(pick(/counterparty_check/), { request: "What public records are filed under the business name Stripe?" });
-    return { content: "Counterparty Check reports: " + results[1].slice(0, 600) };
+    if (!/first one/i.test(text)) {
+      if (results.length === 0) return call(pick(/^website_get_invoice$/), {});
+      if (results.length === 1) return call(pick(/counterparty_check/), { request: "What public records are filed under the business name Stripe?" });
+      return { content: "Counterparty Check asks: " + results[1].slice(0, 900) };
+    }
+    if (results.length === 0) return call(pick(/counterparty_check/), { request: "Records of the business with SEC ID 1691342, Stripe, Inc." });
+    return { content: "Counterparty Check reports: " + results[0].slice(0, 600) };
   }
   if (who === "counterparty_desk") {
-    if (results.length === 0) return call(pick(/^records_reader$/), { request: "Stripe" });
+    if (results.length === 0) return call(pick(/^records_reader$/), { request: text });
+    if (/needs_disambiguation/.test(results[0])) return { content: results[0] };   // the choices and the question go back unchanged: the visitor picks
     if (results.length === 1) return call(pick(/^evidence_checker$/), { request: "Draft: " + results[0].slice(0, 900) });
     return { content: results[1] };
   }
-  if (who === "records_reader") return results.length === 0 ? call(pick(/^website_check_company$/), { name: "Stripe" }) : { content: results[0] };
-  if (who === "evidence_checker") return { content: "Records under the name Stripe: Stripe, Inc. https://www.sec.gov/edgar/browse/?CIK=1691342" };
+  if (who === "records_reader") {
+    if (results.length) return { content: results[0] };
+    return /SEC ID 1691342/.test(text) ? call(pick(/^website_check_chosen_company$/), { id: "cik:1691342", name: "Stripe, Inc." }) : call(pick(/^website_check_company$/), { name: "Stripe" });
+  }
+  if (who === "evidence_checker") return { content: "Records of Stripe, Inc. (SEC ID 1691342): https://www.sec.gov/edgar/browse/?CIK=1691342" };
   return { content: "unknown agent" };
 }
 const sse = (delta) => { const chunk = (d, finish = null) => `data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", choices: [{ index: 0, delta: d, finish_reason: finish }] })}\n\n`;
@@ -77,11 +88,22 @@ try {
   console.log("consent card before any contact: " + card.replace(/\s+/g, " ").slice(0, 220));
   seen.consented = true;
   await page.locator(".ns-consent button", { hasText: /^Allow$|Allow once|Allow/ }).first().click();
+  await page.waitForFunction(() => /Counterparty Check asks:/.test(document.querySelector("#ns-msgs")?.innerText || ""), null, { timeout: 45000 });
+  let shown = await page.locator("#ns-msgs").innerText();
+  assert.match(shown, /Which Stripe do you mean\?/); assert.match(shown, /cik:1691342/); assert.match(shown, /needs_disambiguation/);
+  assert.ok(seen.searches === 1, "the first question searches only the SEC company list: " + seen.searches);
+  console.log("first answer is the chooser, 1 search");
+  /* the visitor picks; a second consent card may appear for the second call */
+  const consents = await page.locator(".ns-consent").count();
+  await page.fill("#ns-input", "The first one, Stripe, Inc.");
+  await page.press("#ns-input", "Enter");
+  await page.waitForFunction((n) => document.querySelectorAll(".ns-consent").length > n || /Counterparty Check reports:/.test(document.querySelector("#ns-msgs")?.innerText || ""), consents, { timeout: 45000 });
+  if (await page.locator(".ns-consent").count() > consents) await page.locator(".ns-consent").last().locator("button", { hasText: /^Allow$|Allow once|Allow/ }).first().click();
   await page.waitForFunction(() => /Counterparty Check reports:/.test(document.querySelector("#ns-msgs")?.innerText || ""), null, { timeout: 45000 });
   const answer = await page.locator("#ns-msgs").innerText();
   assert.match(answer, /Stripe, Inc\./); assert.match(answer, /sec\.gov\/edgar\/browse\/\?CIK=1691342/);
-  assert.ok(seen.searches === 3, "record searches run through the other site's bridge: " + seen.searches);
-  for (const agent of ["invoice_desk:0", "invoice_desk:1", "counterparty_desk:0", "records_reader:0", "records_reader:1", "evidence_checker:0"]) assert.ok(seen.agents.includes(agent), "missing step " + agent);
+  assert.ok(seen.searches === 3, "1 search for the choices, 2 for the records of the one picked, through the other site's bridge: " + seen.searches);
+  for (const agent of ["invoice_desk:0", "invoice_desk:1", "counterparty_desk:0", "records_reader:0", "records_reader:1", "invoice_desk:picked:0", "records_reader:picked:0", "evidence_checker:picked:0"]) assert.ok(seen.agents.includes(agent), "missing step " + agent);
   console.log("agent steps: " + seen.agents.join(" > "));
   console.log("record searches: " + seen.searches + " | page errors: " + (errors.join(" | ") || "none"));
   console.log("two-sites.e2e: ok");

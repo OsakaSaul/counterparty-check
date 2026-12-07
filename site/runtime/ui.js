@@ -116,6 +116,23 @@ export const API_KEY_PROVIDERS = [
     keyPrefixes: [],
     accessNote: "Needs a balance on the account",
   },
+  // T3980: xAI and Perplexity keys have their own prefixes. Their model names are the ones their docs list most often; the first chat shows a plain error if one has moved.
+  {
+    name: "xAI",
+    keyUrl: "https://console.x.ai/",
+    router: "https://api.x.ai/v1",
+    model: "grok-4",
+    keyPrefixes: ["xai-"],
+    accessNote: "Billing may be required",
+  },
+  {
+    name: "Perplexity",
+    keyUrl: "https://www.perplexity.ai/settings/api",
+    router: "https://api.perplexity.ai",
+    model: "sonar",
+    keyPrefixes: ["pplx-"],
+    accessNote: "Billing may be required",
+  },
   {
     name: "Anthropic",
     keyUrl: "https://console.anthropic.com/settings/keys",
@@ -146,6 +163,33 @@ export function providerForApiKey(apiKey) {
 // The providers shown as buttons in the settings panel.
 export function providerButtons() {
   return API_KEY_PROVIDERS.filter((provider) => provider.button !== false);
+}
+
+// T3980: the providers to try for a key that names none by its prefix. A plain "sk-" key is
+// DeepSeek's or OpenAI's. Any other unknown key is tried nowhere, so it is never sent to a
+// provider it has no sign of belonging to.
+export function candidateProviders(apiKey) {
+  const key = String(apiKey || "").trim();
+  const known = providerForApiKey(key);
+  if (known) return [known];
+  if (key.startsWith("sk-")) return ["DeepSeek", "OpenAI"].map((n) => API_KEY_PROVIDERS.find((p) => p.name === n)).filter(Boolean);
+  return [];
+}
+
+// One authenticated read of the provider's model list, in the visitor's browser, answered in words.
+export async function probeProviderKey(provider, apiKey, fetchImpl = fetch) {
+  try {
+    const response = await fetchImpl(`${provider.router.replace(/\/$/, "")}/models`, { cache: "no-store", headers: { Authorization: `Bearer ${apiKey}` } });
+    const status = response.status;
+    if (response.ok) return { ok: true, status, text: "accepted the key" };
+    const text = status === 401 || status === 403 ? "says the key is not valid"
+      : status === 402 ? "says the account has no balance"
+      : status === 429 ? "is rate limiting this key, try again in a minute"
+      : `answered with an error (${status})`;
+    return { ok: false, status, text };
+  } catch {
+    return { ok: false, status: 0, text: "could not be reached from this browser (blocked by the browser)" };
+  }
 }
 
 const BASE_CSS = PRESENTATION_CSS + `
@@ -261,6 +305,9 @@ fieldset.ns-w-row{min-width:0;margin:0;padding:0;border:0}
 .ns-turn-status{display:flex;align-items:center;gap:8px;max-width:min(85%,680px);min-width:0;white-space:normal;color:var(--ns-muted,#666)}
 .ns-turn-status-spinner{width:12px;height:12px;flex:0 0 12px;border:2px solid var(--ns-primary,#2563eb);border-top-color:transparent;border-radius:50%;animation:ns-spin .8s linear infinite}
 .ns-turn-status-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.ns-ready{padding:8px 12px;font-size:13px;font-weight:600;color:#166534;background:#f0fdf4;border-top:1px solid #bbf7d0}
+.ns-key-providers a.sel{background:var(--ns-primary,#2563eb);color:#fff}
+.ns-key-providers a.sel small{color:#fff}
 .ns-inputbar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-top:1px solid var(--ns-border,#e2e2e2)}
 .ns-inputbar input{flex:1 1 220px;min-width:0;padding:8px 10px;border:1px solid var(--ns-border,#ccc);border-radius:8px;font-size:14px}
 .ns-inputbar button{padding:8px 16px;background:var(--ns-primary,#2563eb);color:#fff;border:0;border-radius:8px;cursor:pointer;font-weight:600}
@@ -396,7 +443,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     <div class="ns-settings-body">
       <div class="ns-in-use" id="ns-in-use"></div>
       <label>Saved setup <select id="ns-profile"></select></label>
-      <div class="ns-key-help"${needsByok ? "" : " hidden"}>
+      <div class="ns-key-help">
         <strong>Don't have an API key?</strong>
         <p>An API key is a private code from an AI provider. It lets this page use that provider for you; it is not your password.</p>
         <a href="${API_KEY_HELP_URL}" target="_blank" rel="noopener noreferrer">What is an API key and how do I get one? <span aria-hidden="true">↗</span></a>
@@ -405,6 +452,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <div class="ns-hint">Free tiers have usage limits and may vary by region. Other providers may require billing.</div>
       </div>
       <label><span>Your AI provider key (from OpenRouter, Groq, Google AI Studio or similar). This is not a FoxAPIs key; FoxAPIs needs no key here. <span aria-hidden="true">*</span></span><input id="ns-key" type="password" autocomplete="off" placeholder="Paste your AI provider key" required aria-required="true"></label>
+      <label>Provider <select id="ns-provider-select" title="Choose the provider this key belongs to, or leave it on Find it from my key"><option value="">Find it from my key</option>${["DeepSeek", "OpenAI", "Groq", "Google AI Studio", "Anthropic", "xAI", "Perplexity", "OpenRouter"].map((n) => `<option value="${n}">${n}</option>`).join("")}</select></label>
       <div id="ns-key-status" class="ns-hint" role="status" aria-live="polite" hidden></div>
       <div class="ns-key-actions" id="ns-key-actions">
         <button id="ns-key-change" type="button" class="ghost">Change key</button>
@@ -419,6 +467,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <a href="${OtariConnect.KEYS_PAGE_URL}" target="_blank" rel="noopener noreferrer">Manage this key on Otari <span aria-hidden="true">↗</span></a>
         <div class="ns-hint">See what it spends, or revoke it.</div>
       </div>
+      <div class="ns-hint ns-save-target" id="ns-save-target" aria-live="polite"></div>
       <div class="ns-start-actions">
         <button id="ns-apply">Save and start</button>
         ${canConnectOtari ? `<span class="ns-or">or</span>
@@ -451,6 +500,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       ${settingsBodyHtml}
     </details>`;
 
+  // T3980: the provider the applied key belongs to, named by its router, for the "saved and ready" line and the chip.
+  const readyProviderName = (() => {
+    if (engine.mockLLM || engine.publisherFundedLLM || !engine.byokKey || engine.byokKey === "demo") return "";
+    const want = String(engine.top?.llm?.baseUrl || "").trim().replace(/\/+$/, "").toLowerCase();
+    const hit = API_KEY_PROVIDERS.find((c) => String(c.router).replace(/\/+$/, "").toLowerCase() === want);
+    return hit ? hit.name : "";
+  })();
   const headerHtml = `
     <div class="ns-header">
       ${theme.logo ? `<img class="ns-logo" src="${escapeHtml(theme.logo)}" alt="logo">` : ""}
@@ -459,7 +515,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
         : needsByok
           ? `<div class="ns-llmbadge error" title="${escapeHtml(setupMessage)}">API key required</div>`
-        : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">LLM configured — awaiting verification</div>`}
+        : `<div class="ns-llmbadge pending" title="Configured router: ${escapeHtml(engine.top?.llm?.baseUrl || "")}. It will be verified by the first response.">${readyProviderName ? escapeHtml(readyProviderName) + " — ready" : "LLM configured — awaiting verification"}</div>`}
       <button class="ns-ownkey" id="ns-ownkey" type="button">Use my own AI key</button>
       <div class="ns-breadcrumb" id="ns-breadcrumb">${escapeHtml(location.host)}</div>
       <button class="ns-devtoggle" id="ns-devtoggle" title="Show the technical execution trace">⚙ Developer</button>
@@ -470,6 +526,7 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
         <div class="ns-msg bot">${escapeHtml(title)}\n\n${escapeHtml(needsByok ? setupMessage : "Ask me anything to see the web of agents in action.")}</div>
       </div>
       ${settingsSlot ? "" : settingsHtml}
+      ${readyProviderName ? `<div class="ns-ready" id="ns-ready" role="status">${escapeHtml(readyProviderName)} key saved and ready. Ask below.</div>` : ""}
       <div class="ns-inputbar" data-turn-active="false">
         <input id="ns-input" class="ns-input" placeholder="Type a request…" />
         <button id="ns-send" class="ns-send">Send</button>
@@ -1140,7 +1197,13 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   // An otari.ai key gets a link to the keys page on otari.ai.
   const otariKeyEl = root.querySelector(".ns-otari-key");
   const refreshKeyHelp = () => {
-    if (keyHelpEl) keyHelpEl.hidden = keyEl.value.trim().length > 0;
+    // T3979: the explanation hides once a key is pasted, but the provider buttons stay, so the
+    // visitor can still say which provider the key belongs to.
+    if (keyHelpEl) {
+      keyHelpEl.hidden = false;
+      const hasKey = keyEl.value.trim().length > 0;
+      for (const child of keyHelpEl.children) child.hidden = hasKey && !child.classList.contains("ns-key-providers");
+    }
     OpenRouterConnect.refreshKeyLink(keyEl, openRouterKeyEl);
     OtariConnect.refreshKeyLink(keyEl, otariKeyEl);
   };
@@ -1304,7 +1367,36 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   const isMockRouter = (url) => Boolean(
     url && ((mockUrl && normalizedRouter(url) === normalizedRouter(mockUrl)) || /:8003(\/|$)/.test(url)),
   );
+  // T3979: true when a key is typed but nothing says which provider it is for, so saving would
+  // send it to this site's default router (hosted Otari, the mock, or the site's own router).
+  const providerUnchosen = () => {
+    if (!keyEl.value.trim() || formProvider || chosenProvider) return false;
+    const r = routerEl.value.trim();
+    return !r || isMockRouter(r) || isPublisherFundedRouter(manifest, r)
+      || (!!byokRouter && normalizedRouter(r) === normalizedRouter(byokRouter));
+  };
+  const refreshSaveTarget = () => {
+    const el = root.querySelector("#ns-save-target");
+    if (!el) return;
+    const hasKey = keyEl.value.trim().length > 0;
+    if (!hasKey) { el.textContent = "Choose a provider above, then paste its key. Nothing is saved until you select Save and start."; el.classList.remove("warn"); return; }
+    if (providerUnchosen()) {
+      el.textContent = candidateProviders(keyEl.value).length
+        ? "Save and start will check which provider this key belongs to."
+        : "Choose your provider first: use the Provider list or a button above, then Save and start.";
+      el.classList.toggle("warn", !candidateProviders(keyEl.value).length);
+      return;
+    }
+    const r = routerEl.value.trim();
+    const named = formProvider || chosenProvider || API_KEY_PROVIDERS.find((c) => normalizedRouter(c.router) === normalizedRouter(r));
+    let where = named ? named.name : "";
+    if (!where) { try { where = new URL(r, location.origin).host; } catch { where = r; } }
+    const m = normalizeModelName(modelEl.value);
+    el.textContent = `This key will be saved for ${where}${m ? ` (model ${m})` : ""}, in this browser only.`;
+    el.classList.remove("warn");
+  };
   const refreshHint = () => {
+    refreshSaveTarget();
     const hasKey = keyEl.value.trim().length > 0;
     if (hasKey && isMockRouter(routerEl.value.trim())) {
       hintEl.className = "ns-hint warn";
@@ -1326,6 +1418,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
   let chosenProvider = null;
   const applyProviderDefaults = (provider, message) => {
     formProvider = provider;
+    providerLinks.forEach((l) => l.classList.toggle("sel", l.dataset.nsProvider === provider.name));
+    const sel = root.querySelector("#ns-provider-select");
+    if (sel) sel.value = [...sel.options].some((o) => o.value === provider.name) ? provider.name : "";
     routerEl.value = provider.router;
     modelEl.value = provider.model;
     profileNameEl.value = provider.name;
@@ -1467,12 +1562,16 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       // T3978: a provider the visitor picked by hand keeps its settings for a key with no recognisable prefix (DeepSeek's "sk-..."); before this the paste wiped the choice.
       if (formProvider && formProvider === chosenProvider) { setProfileHint(`Using ${formProvider.name}. Select Save and start.`); refreshKeyHelp(); refreshHint(); return; }
       if (formProvider) clearProviderDefaults(formProvider);
-      if (byokRouter && isMockRouter(routerEl.value.trim())) routerEl.value = byokRouter;
-      // An unknown key must not go to the router this site pays for. An empty box means
-      // "use the configured default", which with a key is byok_router.
-      if (isPublisherFundedRouter(manifest, routerEl.value.trim())) routerEl.value = "";
-      root.querySelector(".ns-settings-advanced").open = true;
-      setProfileHint(unrecognizedKeyMessage());
+      // T3979: an unrecognized key with no provider chosen is never filed under the default router
+      // (it was saved as hosted Otari, and every chat failed). Ask for the provider first.
+      if (providerUnchosen()) {
+        setProfileHint(candidateProviders(key).length
+          ? "Select Save and start. The page will check which provider this key belongs to."
+          : "Choose your provider first. Use the Provider list or a button above.", candidateProviders(key).length ? "" : "warn");
+      } else {
+        root.querySelector(".ns-settings-advanced").open = true;
+        setProfileHint(unrecognizedKeyMessage());
+      }
     } else if (!key && needsByok) {
       setProfileHint(setupMessage, "warn");
     }
@@ -1499,6 +1598,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       chosenProvider = provider;
       applyProviderDefaults(provider, `${provider.name} selected. Create a key in the new tab, then paste it here.`);
     });
+  });
+  root.querySelector("#ns-provider-select")?.addEventListener("change", (e) => {
+    const provider = API_KEY_PROVIDERS.find((c) => c.name === e.target.value);
+    if (!provider) { chosenProvider = null; formProvider = providerForApiKey(keyEl.value.trim()); refreshHint(); return; }
+    chosenProvider = provider;
+    applyProviderDefaults(provider, `${provider.name} selected. Select Save and start.`);
   });
   // Connect with OpenRouter leaves this page. When OpenRouter sends the visitor back,
   // boot() finishes the sign-in before this panel is built (openrouter-connect.js).
@@ -1564,6 +1669,35 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       setProfileHint(FOXAPIS_KEY_MESSAGE, "warn");
       openKeyBox();
       return;
+    }
+    if (providerUnchosen()) {
+      // T3980: find the provider from the key. The key goes only to the providers it could belong to.
+      const candidates = candidateProviders(key);
+      if (!candidates.length) {
+        setProfileHint("This page could not tell which provider the key is for. Choose it in the Provider list, then Save and start. Your key was not saved.", "warn");
+        root.querySelector(".ns-settings").open = true;
+        refreshSaveTarget();
+        return;
+      }
+      const applyBtn = root.querySelector("#ns-apply");
+      applyBtn.disabled = true;
+      setProfileHint("Checking your key...");
+      const tried = [];
+      let found = null;
+      for (const candidate of candidates) {
+        const result = await probeProviderKey(candidate, key);
+        tried.push(`${candidate.name} ${result.text}`);
+        if (result.ok) { found = candidate; break; }
+      }
+      applyBtn.disabled = false;
+      if (!found) {
+        setProfileHint(`No provider accepted this key. ${tried.join(". ")}. Choose the provider in the Provider list, then Save and start. Your key was not saved.`, "warn");
+        root.querySelector(".ns-settings").open = true;
+        refreshSaveTarget();
+        return;
+      }
+      chosenProvider = found;
+      applyProviderDefaults(found, `${found.name} accepted the key. Saving...`);
     }
     if (!await validateConfiguredModel(false)) return;
     const saved = saveCurrentProfile();

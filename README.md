@@ -19,14 +19,14 @@ Built for the Open Agentic Web Challenge. It follows the [Worldwide Agentic Web 
 ## Agents
 
 - `counterparty_desk`: takes the question (from a person or another site's agent).
-- `records_reader`: runs the record search for the exact name and returns records with links.
+- `records_reader`: lists the companies that hold a name (the visitor picks), or reads the records of the company picked by its SEC ID, with links.
 - `evidence_checker`: removes anything without a record link, any judgement, and any conclusion drawn from a missing record.
 
 ## Rules the code enforces
 
 These are in `site/js/records.js`, so the form and the agents get the same facts.
 
-- A name is not an identifier. A record counts only when its filer or employer name matches the name asked for. Others are listed as similar names and counted for nothing. Two filers with one name stay two.
+- A name is not an identifier. Typing a name lists the companies that file with the SEC and hold it as whole words (at most 6, the same name first); a word inside another word (Intel in Intellicheck) is never one of them. Nothing else is read until the visitor picks; agents ask "Which Intel do you mean?" and never pick. For the company picked, a Form D notice counts only under its SEC ID and a layoff notice only under its exact name; every other row is listed as not this company.
 - "Nothing under this name" is not a warning sign. A search that did not run is "not checked", never "nothing found".
 - No record is shown without its link. There is no verdict field.
 
@@ -41,7 +41,7 @@ Four free tools at `https://foxapis.com/mcp/data`, none of which needs a key. **
 | `free_warn_search` | State layoff notices (WARN) |
 | `free_still_shipping` | Release dates of developer tools |
 
-They allow 10 searches in 24 hours from one connection, shared between them. One check uses 3 (4 with release dates). No people, sanctions, courts, credit, licences, reviews or bank details.
+They allow 10 searches in 24 hours from one connection, shared between them. One check uses 3: 1 to list the companies, 2 for the records of the one picked (4 with release dates). No people, sanctions, courts, credit, licences, reviews or bank details.
 
 The searches run in the visitor's browser, also when another site's agent asks, so they count against that visitor's allowance.
 
@@ -66,8 +66,9 @@ This simple server is enough for the one site. To try one site calling another, 
 ## Tests
 
 ```
-node --test tests/records.test.mjs
+node --test tests/records.test.mjs tests/t4015.test.mjs
 PLAYWRIGHT_FROM=<folder with playwright in node_modules> node tests/two-sites.e2e.mjs
+PLAYWRIGHT_FROM=<folder with playwright in node_modules> node tests/chooser.e2e.mjs
 PLAYWRIGHT_FROM=<folder with playwright in node_modules> node tests/key-flow.e2e.mjs
 ```
 

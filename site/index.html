@@ -5,25 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Counterparty Check: public records before you pay or partner</title>
   <meta name="description" content="Type a business name and see the public records filed under it, each with its link. No score and no verdict. People and AI agents can both ask.">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="assistant.css">
-  <script type="module" src="js/app.js"></script>
-  <script type="module" src="site.js"></script>
+  <link rel="canonical" href="https://foxapis.com/agentic/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Counterparty Check by FoxAPIs">
+  <meta property="og:title" content="Counterparty Check: public records before you pay or partner">
+  <meta property="og:description" content="Type a business name and see the public records filed under it, each with its link. No score and no verdict. People and AI agents can both ask.">
+  <meta property="og:url" content="https://foxapis.com/agentic/">
+  <meta property="og:image" content="https://foxapis.com/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://foxapis.com/assets/og-image.png">
+  <link rel="alternate" type="text/plain" href="https://foxapis.com/agentic/llms.txt" title="llms.txt for AI agents">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Counterparty Check", "url": "https://foxapis.com/agentic/", "description": "Type a business name and see the public records filed under it, each with its link. No score and no verdict. An open agentic website that people and AI agents can both ask.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": true, "license": "https://opensource.org/license/mit", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "publisher": {"@type": "Organization", "name": "FoxAPIs", "url": "https://foxapis.com/"}}</script>
+  
+  <link rel="stylesheet" href="styles.css?v=4015">
+  <link rel="stylesheet" href="assistant.css?v=4015">
+  <script type="module" src="js/app.js?v=4015"></script>
+  <script type="module" src="site.js?v=4015"></script>
 </head>
 <body>
   <header>
     <h1>Counterparty Check</h1>
-    <p class="lead">Before you buy from, book, pay or partner with a business, see what public records are filed under its name. Every record has its link. No score, no verdict.</p>
+    <p class="lead">Before you buy from, book, pay or partner with a business, pick the company you mean and see its public records. Every record has its link. No score, no verdict.</p>
   </header>
   <main>
     <section aria-labelledby="check-heading">
       <h2 id="check-heading">Check a name</h2>
-      <p class="note">No account and no AI key needed. Free searches: 10 in 24 hours from your connection; one check uses 3. The same name asked again within 24 hours from this browser uses none.</p>
+      <p class="note">No account and no AI key needed. Free searches: 10 in 24 hours from your connection; one check uses 3: 1 to list the companies that hold the name, 2 for the records of the one you pick. The same question asked again within 24 hours from this browser uses none.</p>
       <form id="check-form">
         <label for="company">Business name</label>
         <div class="row">
           <input id="company" name="company" type="text" required minlength="2" maxlength="120" autocomplete="organization" placeholder="For example: Intel" title="The business name as it appears on its invoice, contract or website">
-          <button type="submit" title="Search the public records under this exact name">Show the records</button>
+          <button type="submit" title="List the companies that hold this name; you then pick the one you mean">Find the company</button>
           <span id="check-busy" class="busy" role="status" aria-live="polite"></span>
         </div>
         <label class="tick" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"><input id="releases" type="checkbox"> It is a developer tool: add its latest release dates</label>
@@ -62,7 +74,8 @@
       </ul>
     </section>
   </main>
-  <footer><p>Open source (MIT). <a href="https://github.com/OsakaSaul/counterparty-check" target="_blank" rel="noopener" title="The code of both sites on GitHub, in a new tab">Source code</a>. Records come through <a href="https://foxapis.com/?ref=counterparty-check" title="The data API behind this page">FoxAPIs</a>.</p></footer>
+  <footer><p>Open source (MIT). <a href="https://github.com/OsakaSaul/counterparty-check" target="_blank" rel="noopener" title="The code of both sites on GitHub, in a new tab">Source code</a>. Records come through <a href="https://foxapis.com/?ref=counterparty-check" title="The data API behind this page">FoxAPIs</a>.</p>
+  <p>The Fox family: <a href="https://foxapis.com/" title="FoxAPIs, one key for people and company data">FoxAPIs</a> · <a href="https://foxplug.com/" title="FoxPlug, turn what you ship into posts">FoxPlug</a> · <a href="https://getfoxchat.com/" title="GetFoxChat, a chat widget for your site">GetFoxChat</a> · <a href="https://mentionfox.com/" title="MentionFox, research on people and companies">MentionFox</a> · <a href="https://mentionfox.com/lens" title="MentionFox Lens, the browser extension">MentionFox Lens</a> · <a href="https://foxapis.com/agentic/" title="Counterparty Check, public records under a business name">Counterparty Check</a> · <a href="https://foxapis.com/about/" title="About the Fox family">About</a></p></footer>
   <script type="module">document.querySelector("#network-url").textContent = new URL("counterparty_check", location.href).href;</script>
 </body>
 </html>

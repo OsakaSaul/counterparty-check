@@ -29,3 +29,10 @@ button[disabled] { opacity: .7; cursor: progress; }
 #result-heading:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
 .limit-note { border: 2px solid var(--accent); border-radius: 8px; padding: 4px 16px; margin: 12px 0; }
 #result-heading { scroll-margin-top: 12px; }
+/* T4015: the companies that hold a name, as cards to pick from */
+.choices { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.choice { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.choice-pick { flex: 1 1 280px; text-align: left; background: #fff; color: var(--fg); border-color: var(--line); font-weight: 400; display: flex; flex-direction: column; gap: 2px; }
+.choice-pick strong { color: var(--accent); }
+.choice-pick:hover, .choice-pick:focus-visible { border-color: var(--accent); }
+.choice.none-of-these { border-style: dashed; }

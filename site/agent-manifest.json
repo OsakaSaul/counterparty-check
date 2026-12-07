@@ -41,8 +41,8 @@
   "deployment": { "mode": "static", "self_contained_runtime": true, "browser_mock": false, "direct_byok": true, "direct_mcp_requires_cors": true, "public_mcp_facade": false },
   "actions": {
     "version": 1,
-    "module": "./site-actions.js",
+    "module": "./site-actions.js?v=4015",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["check_company", "get_page_state", "open_saved_example"]
+    "agentTools": ["check_company", "check_chosen_company", "get_page_state", "open_saved_example"]
   }
 }

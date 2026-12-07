@@ -3,7 +3,7 @@ async function start() {
   const status = document.querySelector("#assistant-status");
   const siteBase = new URL("./", import.meta.url).href;
   try {
-    const { boot } = await import("./runtime/index.js");
+    const { boot } = await import("./runtime/index.js?v=4015");
     const booted = await boot("#agent-app", { originUrl: siteBase, sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href });
     const needsKey = !booted.engine.mockLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
     status.textContent = needsKey ? "The chat needs your own AI provider key: add it in AI model settings below." : "The assistant is ready.";
