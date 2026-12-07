@@ -11,7 +11,7 @@ const MODEL = "https://model.test/v1";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".txt": "text/plain" };
 const rows = [{ name: "Stripe, Inc.", cik: 1691342, date: "2024-04-12", state: "CA", link: "https://www.sec.gov/edgar/browse/?CIK=1691342" }];
 
-const seen = { agents: [], searches: 0, partnerTexts: [], beforeConsent: [], consented: false };
+const seen = { agents: [], searches: 0, requests: [], partnerTexts: [], beforeConsent: [], consented: false };
 const call = (name, args) => ({ tool_calls: [{ index: 0, id: "c" + Math.random().toString(36).slice(2, 8), type: "function", function: { name, arguments: JSON.stringify(args) } }] });
 /* the scripted model: which agent is asking (from its instructions), the last user message and the tool results after it decide the next step.
    T4015: the first question gets the companies that hold the name and a question; the visitor picks; the second question gets that company's records. */
@@ -59,6 +59,13 @@ await context.route("**/*", async (route) => {
     if (!url.pathname.endsWith("/chat/completions")) return route.fulfill({ headers: cors, contentType: "application/json", body: JSON.stringify({ data: [{ id: "alibaba/qwen3.8-flash" }] }) });
     return route.fulfill({ headers: cors, contentType: "text/event-stream", body: sse(script(JSON.parse(request.postData()))) });
   }
+  if (url.href === "https://foxapis.com/api/page-check") {   // T4015c: the page's own allowance; the company list is free, a check is one request
+    const b = JSON.parse(request.postData()); seen.requests.push(b.op);
+    if (b.op === "check") seen.searches += b.sources.length;
+    const data = b.op === "state" ? { searches_left: 12, limit: 12 } : b.op === "choices" ? { rows, searches_left: 12 }
+      : { sources: Object.fromEntries(b.sources.map((x) => [x, { rows: [] }])), searches_used: b.sources.length, searches_left: 12 - b.sources.length };
+    return route.fulfill({ headers: cors, contentType: "application/json", body: JSON.stringify(data) });
+  }
   if (url.href === "https://foxapis.com/mcp/data") { seen.searches++; const name = JSON.parse(request.postData()).params.name; return route.fulfill({ headers: cors, contentType: "application/json", body: JSON.stringify({ result: { structuredContent: { results: name === "free_cik_lookup" ? rows : [] } } }) }); }
   const base = SITES[url.hostname];
   if (!base) return route.abort();
@@ -91,8 +98,8 @@ try {
   await page.waitForFunction(() => /Counterparty Check asks:/.test(document.querySelector("#ns-msgs")?.innerText || ""), null, { timeout: 45000 });
   let shown = await page.locator("#ns-msgs").innerText();
   assert.match(shown, /Which Stripe do you mean\?/); assert.match(shown, /cik:1691342/); assert.match(shown, /needs_disambiguation/);
-  assert.ok(seen.searches === 1, "the first question searches only the SEC company list: " + seen.searches);
-  console.log("first answer is the chooser, 1 search");
+  assert.ok(seen.searches === 0 && seen.requests.filter((r) => r === "choices").length === 1, "the first question only lists the companies, free: " + seen.searches + " " + seen.requests.join(","));
+  console.log("first answer is the chooser, no search used");
   /* the visitor picks; a second consent card may appear for the second call */
   const consents = await page.locator(".ns-consent").count();
   await page.fill("#ns-input", "The first one, Stripe, Inc.");
@@ -102,7 +109,7 @@ try {
   await page.waitForFunction(() => /Counterparty Check reports:/.test(document.querySelector("#ns-msgs")?.innerText || ""), null, { timeout: 45000 });
   const answer = await page.locator("#ns-msgs").innerText();
   assert.match(answer, /Stripe, Inc\./); assert.match(answer, /sec\.gov\/edgar\/browse\/\?CIK=1691342/);
-  assert.ok(seen.searches === 3, "1 search for the choices, 2 for the records of the one picked, through the other site's bridge: " + seen.searches);
+  assert.ok(seen.searches === 2 && seen.requests.filter((r) => r === "check").length === 1, "2 searches for the records of the one picked, in one request, through the other site's bridge: " + seen.searches + " " + seen.requests.join(","));
   for (const agent of ["invoice_desk:0", "invoice_desk:1", "counterparty_desk:0", "records_reader:0", "records_reader:1", "invoice_desk:picked:0", "records_reader:picked:0", "evidence_checker:picked:0"]) assert.ok(seen.agents.includes(agent), "missing step " + agent);
   console.log("agent steps: " + seen.agents.join(" > "));
   console.log("record searches: " + seen.searches + " | page errors: " + (errors.join(" | ") || "none"));

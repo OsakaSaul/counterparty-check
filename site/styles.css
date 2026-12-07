@@ -55,6 +55,14 @@ summary:where(:not(#agent-app *)):hover { color: var(--amber); }
 .limit-note { margin: 12px 0; padding: 12px 16px; background: rgba(255,179,71,0.06); border: 1px solid rgba(255,179,71,0.45); border-radius: 10px; }
 .limit-note strong { color: var(--amber); }
 .limit-note p:last-child { margin-bottom: 0; }
+.limit-note[hidden] { display: none; }
+/* T4015c: the saved examples fold away while a choice is open; their heading is the fold's handle */
+#examples-box > summary { font-family: inherit; font-size: inherit; color: inherit; list-style: none; }
+#examples-box > summary::-webkit-details-marker { display: none; }
+#examples-box > summary h2 { display: inline; }
+#examples-box > summary::after { content: " ▾"; color: var(--muted); font-size: 18px; }
+#examples-box:not([open]) > summary::after { content: " ▸"; }
+#examples-box[open] > summary { margin-bottom: 10px; }
 .more { margin-top: 16px; font-weight: 700; }
 /* T4015: the companies that hold a name, as cards to pick from */
 .choices { display: grid; gap: 10px; margin: 12px 0; padding: 0 !important; list-style: none; }

@@ -5,8 +5,8 @@
 //   - "nothing found" is never a finding, and a search that did not run is "not checked", never "nothing found"
 //   - every fact carries the link to the record it came from; there is no score and no verdict
 export const ENDPOINT = "https://foxapis.com/mcp/data";
-// The same four lookups are also served by the public free server, which has its own larger daily allowance and the tool names below (T3965).
-// The page uses it only when the visitor switched it on in their own browser (see app.js); everyone else stays on ENDPOINT.
+// The same four lookups are also served by the public free server, with the tool names below (T3965). checkCompany can ask either; the page and its agents
+// use neither since T4015c: they ask PAGE_CHECK (below), the page's own allowance.
 export const ENDPOINT_FREE = "https://foxapis.com/mcp/free";
 const FREE_TOOL = Object.freeze({ identity: "search_sec_company_ids", raises: "search_form_d_filers", layoffs: "search_layoff_notices", releases: "check_still_shipping" });
 
@@ -119,6 +119,54 @@ export function candidates(name, reply) {
    2. checkChosen: the records of the one picked, anchored on its SEC ID: a Form D notice counts only when it is filed under that SEC ID;
       a layoff notice (WARN notices carry no ID) only under that company's exact name. Every other row is listed as not this company. */
 export const MAX_CHOICES = 6;
+
+/* ---------- T4015c (2026-12-07): the page's own free allowance ----------
+   A first visit ran out in the middle of a check ("2 of 4 searches were not run"): the page shared 10 searches a day per network address with every other
+   free lookup, and our own rehearsals from the same address had used them. Now the page and its agents ask PAGE_CHECK:
+   - the allowance is per browser: a random id this browser keeps (localStorage "cc-browser"), at least 4 full checks a day; the network address is only an
+     abuse guard on the server (100 searches a day, every browser on it together);
+   - listing the companies that hold a name costs nothing;
+   - reading the records of the one picked is ONE request that runs all of its searches or none: when the allowance cannot cover them all, nothing runs and
+     the answer is LIMIT_MESSAGE. */
+export const PAGE_CHECK = "https://foxapis.com/api/page-check";
+export const LIMIT_MESSAGE = "You have used today's free checks on this page. Get a free key (100 credits, no card) to keep going: https://foxapis.com/trial";
+export const SEARCHES_PER_CHECK = 2;   // records of the company picked: private fundraising notices and state layoff notices (one more with release dates)
+let tokenInMemory = null;
+const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
+/** This browser's own random id for the page's allowance. Where storage is off, one id for as long as the page is open. */
+export function browserToken() {
+  try {
+    let t = localStorage.getItem("cc-browser");
+    if (!/^[0-9a-f]{32}$/.test(t || "")) { t = randomHex(); localStorage.setItem("cc-browser", t); }
+    return t;
+  } catch { return (tokenInMemory ||= randomHex()); }
+}
+
+async function askPageOnce(body, { fetchImpl = fetch, signal, pageCheck = PAGE_CHECK, headers = {} } = {}) {
+  try {
+    const response = await fetchImpl(pageCheck, { method: "POST", signal, headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ ...body, token: browserToken() }) });
+    let data = null;
+    try { data = JSON.parse(await response.text()); } catch { data = null; }
+    if (response.status === 429 && data?.detail === "limit_reached") return { state: "limit", searchesLeft: Number(data.searches_left) || 0, needed: Number(data.needed) || 0 };
+    if (response.status === 429) return { state: "error", message: String(data?.message || "Too many searches at once. Wait a few seconds and try again. Nothing was counted.") };
+    if (!response.ok || !data || typeof data !== "object") return { state: "error", message: String(data?.detail || data?.error || `The search answered ${response.status}. Nothing was counted.`) };
+    return { state: "ok", data };
+  } catch (error) {
+    return { state: "error", message: error?.name === "AbortError" ? "The search was stopped." : "The search could not be reached." };
+  }
+}
+/** One request to the page's allowance. A "too many at once" answer is not counted by the server, so it is asked once more after a short wait. */
+export async function askPage(body, options = {}) {
+  const first = await askPageOnce(body, options);
+  if (first.state !== "error" || !BUSY.test(first.message)) return first;
+  await pause(options.retryAfterMs ?? 8000);
+  return askPageOnce(body, options);
+}
+/** How many free searches this browser has left today; counts nothing. null when the server could not say. */
+export async function pageAllowance(options = {}) {
+  const r = await askPage({ op: "state" }, options);
+  return r.state === "ok" ? { searchesLeft: Number(r.data.searches_left) || 0, limit: Number(r.data.limit) || 0 } : null;
+}
 const cikOf = (row) => { const m = String(row?.link || "").match(/\/(?:edgar\/data\/|CIK=)0*(\d+)/i); return row?.cik != null ? String(row.cik).replace(/^0+/, "") : m ? m[1] : null; };
 /** A state layoff notice names the employer, often with its site after a dash or in brackets ("Intel Corporation - SC-12"): the site is not part of the name. */
 export function employerName(value) { return normalName(String(value || "").replace(/\s+[-–]\s+.*$/, "")); }
@@ -147,19 +195,20 @@ export function choicesFrom(asked, rows) {
 
 const NONE_OF_THESE = (asked) => ({ id: `name:${asked}`, name: asked, title: "None of these: a business with no SEC filing", descriptor: `Looks only for state layoff notices filed under exactly the name “${asked}”. Those notices carry no ID, so a different business with the same name would show too.`, nameOnly: true });
 
-/** Step 1: one search. Returns the choices and the question; never the records of any one company. */
-export async function findChoices(name, { fetchImpl, signal, retryAfterMs, endpoint } = {}) {
+/** Step 1: one look at the SEC company list, free (T4015c). Returns the choices and the question; never the records of any one company. */
+export async function findChoices(name, { fetchImpl, signal, retryAfterMs, pageCheck, headers } = {}) {
   const asked = String(name || "").trim();
   if (normalName(asked).length < 2) return { ok: false, reason: "Type the business name, at least two letters." };
-  const reply = await runSource("identity", asked, { fetchImpl, signal, retryAfterMs, endpoint });
-  return choicesAnswer(asked, reply);
+  const r = await askPage({ op: "choices", q: asked }, { fetchImpl, signal, retryAfterMs, pageCheck, headers });
+  const out = choicesAnswer(asked, r.state === "ok" ? { state: "ok", rows: Array.isArray(r.data.rows) ? r.data.rows : [] } : r);
+  return r.state === "ok" && typeof r.data.searches_left === "number" ? { ...out, searchesLeft: r.data.searches_left } : out;
 }
 
-/** The step 1 answer from one identity reply (also used for a saved example's recorded reply, with no search). */
+/** The step 1 answer from one identity reply (also used for a saved example's recorded reply, with no search). Listing the companies costs no search. */
 export function choicesAnswer(asked, reply) {
-  const base = { ok: true, asked, checkedAt: new Date().toISOString(), verdict: null, searchesUsed: reply.state === "ok" ? 1 : 0 };
+  const base = { ok: true, asked, checkedAt: new Date().toISOString(), verdict: null, searchesUsed: 0 };
   if (reply.state !== "ok") return { ...base, status: "not_checked", reason: reply.state === "limit" ? "limit" : undefined, choices: [],
-    message: reply.state === "limit" ? "Not checked: the free searches for today are used up on this browser; saved examples still work." : `Not checked: ${reply.message}` };
+    message: reply.state === "limit" ? `${LIMIT_MESSAGE} The saved examples still work.` : `Not checked: ${reply.message}` };
   const all = choicesFrom(asked, reply.rows);
   const choices = all.slice(0, MAX_CHOICES);
   return { ...base, status: "needs_disambiguation", needs_disambiguation: true, question: `Which ${asked} do you mean?`, choices: [...choices, NONE_OF_THESE(asked)], choiceCount: all.length,
@@ -188,7 +237,8 @@ export function anchorRows(key, choice, rows) {
     if (!item.name || !item.link) continue;
     const cik = cikOf(row);
     if (cik) item.cik = cik;
-    const isMine = key === "raises" ? Boolean(choice.cik) && cik === choice.cik : employerName(item.name) === normalName(choice.name);
+    // release dates are looked up only for the one tracked product with exactly the picked name (the server matches it), so every row returned is its own
+    const isMine = key === "raises" ? Boolean(choice.cik) && cik === choice.cik : key === "releases" ? true : employerName(item.name) === normalName(choice.name);
     (isMine ? mine : others).push(item);
   }
   return { mine, others };
@@ -208,20 +258,33 @@ export function chosenFinding(key, choice, reply) {
     summary: `${mine.length === 1 ? "1 record" : `${mine.length} records`} ${HOW[key] || ""} in what was returned (at most 10 rows per search).` };
 }
 
-/** Step 2: the records of the company picked. Uses one search per source; the identity search was step 1. */
-export async function checkChosen(choice, { sources = ["raises", "layoffs"], fetchImpl, signal, retryAfterMs, endpoint, otherChoices = [] } = {}) {
+/** Step 2: the records of the company picked, in ONE request that runs every search it needs or none (T4015c). One search per source; the company list was step 1.
+    At the limit nothing runs: { ok: false, limit: true, reason: LIMIT_MESSAGE }. */
+export async function checkChosen(choice, { sources = ["raises", "layoffs"], fetchImpl, signal, retryAfterMs, pageCheck, headers, otherChoices = [] } = {}) {
   if (!choice) return { ok: false, reason: "Pick one of the companies listed first." };
+  const keys = sources.filter((key) => SOURCES[key] && key !== "identity" && !(choice.nameOnly && key === "raises"));   // a Form D notice always has an SEC ID: none for a business with no SEC filing
+  const r = keys.length ? await askPage({ op: "check", name: choice.name, sources: keys }, { fetchImpl, signal, retryAfterMs, pageCheck, headers }) : { state: "ok", data: { sources: {} } };
+  if (r.state === "limit") return { ok: false, limit: true, reason: LIMIT_MESSAGE, searchesLeft: r.searchesLeft, searchesUsed: 0 };
+  const answered = r.state === "ok" ? r.data.sources || {} : {};
   const findings = [];
   if (!choice.nameOnly) {
     const others = otherChoices.filter((c) => c.cik && c.cik !== choice.cik).slice(0, 5).map((c) => ({ name: c.name, date: c.date || null, state: c.state || null, link: c.link, cik: c.cik }));
     findings.push({ source: "identity", label: SOURCES.identity.label, status: "found", records: [{ name: choice.name, date: choice.date || null, state: choice.state || null, link: choice.link, cik: choice.cik }],
       similar: [], notThis: others, summary: `The company picked: SEC ID ${choice.cik}. Only records tied to it are counted below.` });
   }
-  for (const key of sources) {
-    if (!SOURCES[key] || key === "identity" || (choice.nameOnly && key === "raises")) continue;   // a Form D notice always has an SEC ID: none for a business with no SEC filing
-    findings.push(chosenFinding(key, choice, await runSource(key, choice.name, { fetchImpl, signal, retryAfterMs, endpoint })));
+  for (const key of keys) {
+    const got = answered[key];
+    if (key === "releases" && !got && r.state === "ok" && r.data.releases_untracked) {
+      findings.push({ source: key, label: SOURCES[key].label, status: "none_under_name", records: [], similar: [], notThis: [],
+        summary: "No developer tool or API we track has exactly this name, so release dates were not looked up. No search was used." });
+      continue;
+    }
+    const reply = r.state !== "ok" ? r : got && Array.isArray(got.rows) ? { state: "ok", rows: got.rows } : { state: "error", message: String(got?.error || "The search could not run just now. It was not counted.") };
+    findings.push(chosenFinding(key, choice, reply));
   }
+  const searchesUsed = r.state === "ok" ? Number(r.data.searches_used) || 0 : 0;
   return { ok: true, asked: choice.name, chosen: { id: choice.id, cik: choice.cik || null, name: choice.name, nameOnly: !!choice.nameOnly }, checkedAt: new Date().toISOString(), findings, verdict: null,
+    searchesUsed, ...(r.state === "ok" && typeof r.data.searches_left === "number" ? { searchesLeft: r.data.searches_left } : {}),
     note: choice.nameOnly ? "These are state layoff notices under exactly the name you typed. They carry no ID, so a different business with the same name would show too. This does not say whether to deal with the business."
       : `These are the public records tied to SEC ID ${choice.cik}, each with its link. Records of other companies with similar names are listed as not this company. This does not say whether to deal with the business.` };
 }

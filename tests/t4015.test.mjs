@@ -1,16 +1,18 @@
 // T4015 (2026-12-06): a name is never the company. The person picks from the companies that hold the name; only the records of the one picked are counted.
 // SEC rows below are the ones the free company search returned for "Intel" on 2026-12-07.
+import "./no-live-calls.mjs";
 import test from "node:test";
 import assert from "node:assert";
 import fs from "node:fs";
-import { choicesFrom, choicesAnswer, findChoices, checkChosen, choiceById, anchorRows, holdsWords, employerName, savedIdentityReply, MAX_CHOICES } from "../site/js/records.js";
+import { choicesFrom, choicesAnswer, findChoices, checkChosen, choiceById, anchorRows, holdsWords, employerName, savedIdentityReply, MAX_CHOICES, PAGE_CHECK } from "../site/js/records.js";
 
 const sec = (cik, name, state, date) => ({ cik, name, state, date, link: `https://www.sec.gov/edgar/browse/?CIK=${cik}` });
 const intelRows = [sec(2160558, "Action Intel Inc.", "KY", "2026-11-16"), sec(50863, "INTEL CORP", "CA", "2026-04-24"), sec(2139729, "ADELAR INTEL, LLC", "DC", "2026-07-07"),
   sec(2101836, "BFE Intel SPV, LP", "MD", "2026-01-22"), sec(2104874, "IRIS Intel Inc.", "FL", "2026-01-15"), sec(2023181, "Human Intel Institute", "OR", "2025-10-10"),
   sec(2010844, "SEER Intel Holdings, Inc.", "NY", "2025-06-16"), sec(1040896, "Intellicheck, Inc.", "NY", "2026-11-01"), sec(1525773, "Intelsat S.A.", null, "2026-10-01")];
 const reply = (rows) => ({ state: "ok", rows });
-const toolReply = (rows) => ({ ok: true, text: async () => JSON.stringify({ jsonrpc: "2.0", id: 1, result: { structuredContent: { results: rows } } }) });
+// T4015c: the page asks its own allowance (/api/page-check): { rows } for the company list, { sources: { raises: { rows }, ... } } for a check
+const pageReply = (data, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(data) });
 
 test("a word inside another word is never a choice: Intel is not Intellicheck or Intelsat", () => {
   assert.strictEqual(holdsWords("Intel", "Intellicheck, Inc."), false);
@@ -23,9 +25,11 @@ test("a word inside another word is never a choice: Intel is not Intellicheck or
 
 test("typing Intel shows the chooser and searches nothing else", async () => {
   const asked = [];
-  const fetchImpl = async (url, init) => { asked.push(JSON.parse(init.body).params.name); return toolReply(intelRows); };
+  const fetchImpl = async (url, init) => { const b = JSON.parse(init.body); asked.push([url, b.op, b.q]); assert.match(b.token, /^[0-9a-f]{32}$/); return pageReply({ rows: intelRows, searches_left: 12 }); };
   const out = await findChoices("Intel", { fetchImpl });
-  assert.deepStrictEqual(asked, ["free_cik_lookup"], "one search, of the SEC company list only");
+  assert.deepStrictEqual(asked, [[PAGE_CHECK, "choices", "Intel"]], "one look at the SEC company list only");
+  assert.strictEqual(out.searchesUsed, 0, "listing the companies costs nothing");
+  assert.strictEqual(out.searchesLeft, 12);
   assert.strictEqual(out.status, "needs_disambiguation");
   assert.strictEqual(out.question, "Which Intel do you mean?");
   assert.strictEqual(out.choices.length, MAX_CHOICES + 1, "at most 6 companies, then None of these");
@@ -41,11 +45,12 @@ test("the records of the one picked: Form D by its SEC ID, layoff notices by its
     { name: "Action Intel Inc.", date: "2026-11-16", state: "KY", link: "https://www.sec.gov/Archives/edgar/data/2160558/000216055826000001/primary_doc.xml" }];
   const layoffs = [{ name: "Intel Corporation - SC-12", date: "2026-11-16", state: "CA", link: "https://edd.ca.gov/x.xlsx" }, { name: "Intel Corporation (SC-11)", date: "2026-11-16", state: "CA", link: "https://edd.ca.gov/x.xlsx" },
     { name: "Intellicheck Mobilisa", date: "2026-01-01", state: "WA", link: "https://esd.wa.gov/x" }];
-  const byTool = { free_form_d_search: raises, free_warn_search: layoffs };
   const asked = [];
-  const fetchImpl = async (url, init) => { const p = JSON.parse(init.body).params; asked.push([p.name, p.arguments.company]); return toolReply(byTool[p.name]); };
+  const fetchImpl = async (url, init) => { const b = JSON.parse(init.body); asked.push([b.op, b.name, b.sources]); return pageReply({ sources: { raises: { rows: raises }, layoffs: { rows: layoffs } }, searches_used: 2, searches_left: 10 }); };
   const out = await checkChosen(intel, { fetchImpl, otherChoices: choicesFrom("Intel", intelRows) });
-  assert.deepStrictEqual(asked, [["free_form_d_search", "INTEL CORP"], ["free_warn_search", "INTEL CORP"]], "two searches, under the chosen company's name");
+  assert.deepStrictEqual(asked, [["check", "INTEL CORP", ["raises", "layoffs"]]], "one request, two searches, under the chosen company's name");
+  assert.strictEqual(out.searchesUsed, 2);
+  assert.strictEqual(out.searchesLeft, 10);
   const [identity, r, l] = out.findings;
   assert.strictEqual(identity.records[0].cik, "50863");
   assert.ok(identity.notThis.length === 5 && identity.notThis.every((x) => x.cik !== "50863"));
@@ -67,9 +72,9 @@ test("a Form D notice under the same name but another SEC ID is not this company
 test("None of these: only layoff notices under exactly the name, and it says they carry no ID", async () => {
   const pick = choiceById("name:Corner Bakery Example");
   const asked = [];
-  const fetchImpl = async (url, init) => { asked.push(JSON.parse(init.body).params.name); return toolReply([]); };
+  const fetchImpl = async (url, init) => { asked.push(JSON.parse(init.body).sources); return pageReply({ sources: { layoffs: { rows: [] } }, searches_used: 1, searches_left: 11 }); };
   const out = await checkChosen(pick, { fetchImpl });
-  assert.deepStrictEqual(asked, ["free_warn_search"]);
+  assert.deepStrictEqual(asked, [["layoffs"]]);
   assert.match(out.note, /carry no ID/);
 });
 

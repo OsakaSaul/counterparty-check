@@ -43,9 +43,9 @@ footer{border-top:1px solid var(--border);padding:32px 40px;background:var(--bg2
 @media(max-width:600px){footer{padding:28px 20px}}
 :where(a){color:#ffb347}
   </style>
-  <link rel="stylesheet" href="styles.css?v=4015c1">
+  <link rel="stylesheet" href="styles.css?v=4015c">
   <link rel="stylesheet" href="assistant.css?v=4015c1">
-  <script type="module" src="js/app.js?v=4015"></script>
+  <script type="module" src="js/app.js?v=4015c"></script>
   <script type="module" src="site.js?v=4015c1"></script>
 </head>
 <body>
@@ -63,7 +63,7 @@ footer{border-top:1px solid var(--border);padding:32px 40px;background:var(--bg2
   <main>
     <section aria-labelledby="check-heading">
       <h2 id="check-heading">Check a name</h2>
-      <p class="note">No account and no AI key needed. Free searches: 10 in 24 hours from your connection; one check uses 3: 1 to list the companies that hold the name, 2 for the records of the one you pick. The same question asked again within 24 hours from this browser uses none.</p>
+      <p class="note">No account and no AI key needed. Free: at least 4 full checks a day in this browser. Listing the companies that hold a name is free, and so are the saved examples. The same question asked again within 24 hours is answered from this browser's memory.</p>
       <form id="check-form">
         <label for="company">Business name</label>
         <div class="row">
@@ -71,16 +71,19 @@ footer{border-top:1px solid var(--border);padding:32px 40px;background:var(--bg2
           <button type="submit" title="List the companies that hold this name; you then pick the one you mean">Find the company</button>
           <span id="check-busy" class="busy" role="status" aria-live="polite"></span>
         </div>
-        <label class="tick" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"><input id="releases" type="checkbox" title="Adds a fourth search: dates of the latest public releases, for developer tools we track"> It is a developer tool: add its latest release dates</label>
+        <label class="tick" title="Also looks up the dates of its latest public releases, for developer tools and APIs we track"><input id="releases" type="checkbox" title="Also looks up the dates of its latest public releases, for developer tools and APIs we track"> It is a developer tool: add its latest release dates</label>
       </form>
       <p id="check-status" role="status" aria-live="polite"></p>
-    </section>
-    <section aria-labelledby="examples-heading">
-      <h2 id="examples-heading">Or open a saved example</h2>
-      <p class="note">Real results saved on the date shown. They use none of your searches.</p>
-      <div id="examples" class="row"></div>
+      <div id="allowance" class="limit-note" role="status" aria-live="polite" hidden></div>
     </section>
     <section id="result" aria-live="polite" hidden></section>
+    <section id="examples-section" aria-labelledby="examples-heading">
+      <details id="examples-box" open>
+        <summary title="Show or hide the saved examples"><h2 id="examples-heading">Or open a saved example</h2></summary>
+        <p class="note">Real results saved on the date shown. They use none of your free checks.</p>
+        <div id="examples" class="row"></div>
+      </details>
+    </section>
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask the agents</h2>
       <p>Three agents run in your browser: one takes your question, one reads the records, one removes anything that has no record behind it.</p>

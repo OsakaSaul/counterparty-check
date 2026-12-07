@@ -1,33 +1,34 @@
 // The page. Its form, the saved examples and the agents' tools all go through App.page, so they follow the same rules (records.js).
-import { SOURCES, normalName, ENDPOINT, ENDPOINT_FREE, findChoices, choicesAnswer, choiceById, checkChosen, savedIdentityReply } from "./records.js?v=4015";
+import { SOURCES, normalName, findChoices, choicesAnswer, choiceById, checkChosen, savedIdentityReply, pageAllowance, LIMIT_MESSAGE, SEARCHES_PER_CHECK } from "./records.js?v=4015c";
 
 export const FULL_RECORD = "https://foxapis.com/api/?ref=counterparty-check";
+export const TRIAL = "https://foxapis.com/trial";
 
 /* ---------- this browser's own memory (T3965): a 24 hour cache of finished checks, and the times of the searches this browser made ---------- */
 const DAY = 24 * 3600 * 1000;
-const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or off: the page works without it */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* ignore */ } } };
-const cacheKey = (name, releases, mode) => `cc-check:${mode}:${releases ? "r" : "-"}:${normalName(name)}`;
-/** The free search allowance: the public default, or the larger public free server when the visitor switched it on in this browser (?allowance=free; ?allowance=off clears it). */
-export function allowanceMode() {
-  if (typeof location !== "undefined") {
-    const asked = new URLSearchParams(location.search).get("allowance");
-    if (asked === "free") store.set("cc-allowance", "free"); else if (asked === "off") store.del("cc-allowance");
-  }
-  return store.get("cc-allowance") === "free" ? "free" : "default";
-}
-function noteSearches(count) { const now = Date.now(); const log = (store.get("cc-searches") || []).filter((t) => now - t < DAY); for (let i = 0; i < count; i++) log.push(now); store.set("cc-searches", log); }
-/** About when this browser's own searches start to free up again; null when this browser has not made any in the last 24 hours. */
-export function nextFreeUp(now = Date.now()) { const log = (store.get("cc-searches") || []).filter((t) => now - t < DAY).sort((a, b) => a - b); return log.length ? new Date(log[0] + DAY) : null; }
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or off: the page works without it */ } } };
+// T4015c: the allowance is now this browser's own, so the times of its searches tell when they come back (a new key: searches under the old shared meter do not count).
+function noteSearches(count) { const now = Date.now(); const log = (store.get("cc-page-searches") || []).filter((t) => now - t < DAY); for (let i = 0; i < count; i++) log.push(now); store.set("cc-page-searches", log); }
+/** About when this browser's searches start to come back; null when this browser made none in the last 24 hours. */
+export function nextFreeUp(now = Date.now()) { const log = (store.get("cc-page-searches") || []).filter((t) => now - t < DAY).sort((a, b) => a - b); return log.length ? new Date(log[0] + DAY) : null; }
 
 class Page {
-  constructor() { this.last = null; this.choices = null; this.pendingReleases = false; this.examples = []; this.listeners = []; }
+  constructor() { this.last = null; this.choices = null; this.pendingReleases = false; this.examples = []; this.listeners = []; this.allowance = null; this.allowanceListeners = []; }
 
-  /** What the page shows now: the last result or the open choice, the saved examples (each with its SEC ID and the day it was captured). */
+  /** What the page shows now: the last result or the open choice, the saved examples (each with its SEC ID and the day it was captured), and this browser's free allowance. */
   getState() {
     const open = this.last?.status === "needs_disambiguation" ? { question: this.last.question, choices: this.last.choices } : null;
     return { lastCheck: this.last, openChoice: open, savedExamples: this.examples.map((e) => ({ name: e.asked, id: e.cik ? `cik:${e.cik}` : null, capturedOn: e.capturedOn })), fullRecordPage: FULL_RECORD,
-      limits: "The free record searches allow 10 searches in 24 hours from one connection. One check uses 3: 1 to list the companies that hold the name, 2 for the records of the one picked (3 with release dates). The same question asked again within 24 hours from this browser is answered from this browser's memory and uses none. A saved example uses none." };
+      limits: "Free, no account: at least 4 full checks a day in this browser. Listing the companies that hold a name is free, and so are the saved examples. The same question asked again within 24 hours is answered from this browser's memory. When the free checks are used up, nothing is run and the page says so.",
+      atLimit: this.atLimit(), ...(this.atLimit() ? { limitMessage: LIMIT_MESSAGE } : {}) };
   }
+
+  /** True when this browser's free allowance cannot cover a check. */
+  atLimit() { return Boolean(this.allowance && (this.allowance.refused || this.allowance.searchesLeft < SEARCHES_PER_CHECK)); }
+  setAllowance(next) { this.allowance = next; for (const f of this.allowanceListeners) f(this); }
+  onAllowance(f) { this.allowanceListeners.push(f); }
+  /** Asks the server how many free searches this browser has left; counts nothing. */
+  async readAllowance(options) { const a = await pageAllowance(options); if (a) this.setAllowance({ ...a, refused: false }); return a; }
 
   /** Step 1 (T4015): which companies hold this name. Never the records of any one of them: the visitor picks. */
   async check(name, { includeReleases = false, signal } = {}) {
@@ -42,12 +43,12 @@ class Page {
       this.show(result);
       return result;
     }
-    const mode = allowanceMode(), key = `cc-choices:${mode}:${normalName(asked)}`;
+    const key = `cc-choices:${normalName(asked)}`;
     const hit = store.get(key);
     if (hit && Date.now() - hit.at < DAY) { const result = { ...hit.result, searchesUsed: 0, fromMemory: true, memoryAt: hit.at }; this.show(result); return result; }
-    const result = await findChoices(asked, { signal, endpoint: mode === "free" ? ENDPOINT_FREE : ENDPOINT });
+    const result = await findChoices(asked, { signal });   // T4015c: free, whatever this browser has left
     if (result.ok) {
-      if (result.searchesUsed) noteSearches(result.searchesUsed);
+      if (typeof result.searchesLeft === "number") this.setAllowance({ ...(this.allowance || {}), searchesLeft: result.searchesLeft, refused: false });
       if (result.status === "needs_disambiguation") store.set(key, { at: Date.now(), result });
       this.show(result);
     }
@@ -65,13 +66,17 @@ class Page {
       if (saved) { const shown = this.openExample(saved.asked); return { ...shown, label: `saved example, captured ${saved.capturedOn}, used none of your searches` }; }
     }
     const sources = ["raises", "layoffs", ...(includeReleases ? ["releases"] : [])];
-    const mode = allowanceMode(), key = `cc-check:${mode}:${includeReleases ? "r" : "-"}:${choice.id}`;
+    const key = `cc-check:${includeReleases ? "r" : "-"}:${choice.id}`;
     const hit = store.get(key);
     if (hit && Date.now() - hit.at < DAY) { const result = { ...hit.result, saved: false, fromMemory: true, memoryAt: hit.at }; this.show(result); return result; }
-    const result = await checkChosen(choice, { sources, signal, endpoint: mode === "free" ? ENDPOINT_FREE : ENDPOINT, otherChoices: listed.filter((c) => !c.nameOnly) });
+    const result = await checkChosen(choice, { sources, signal, otherChoices: listed.filter((c) => !c.nameOnly) });
+    if (result.limit) {   // T4015c: refused before any search ran; the choices stay on screen
+      this.setAllowance({ ...(this.allowance || {}), searchesLeft: result.searchesLeft ?? 0, refused: true });
+      return result;
+    }
     if (result.ok) {
-      const ran = result.findings.filter((f) => f.status !== "not_checked" && f.source !== "identity").length;   // a search the server answered counts; one that hit the limit or did not run does not
-      if (ran) noteSearches(ran);
+      if (result.searchesUsed) noteSearches(result.searchesUsed);   // the server counts only the searches that ran; one that failed on its side is given back
+      if (typeof result.searchesLeft === "number") this.setAllowance({ ...(this.allowance || {}), searchesLeft: result.searchesLeft, refused: false });
       if (result.findings.every((f) => f.status !== "not_checked")) store.set(key, { at: Date.now(), result });   // only a check that fully ran is remembered
       this.show({ ...result, saved: false });
     }
@@ -115,12 +120,14 @@ function whenLine(result) {
     : result.fromMemory ? `Checked on ${new Date(result.memoryAt).toLocaleString()}; this browser kept the answer, so this look used no search.` : `Checked just now (${result.checkedAt.slice(0, 10)}).`;
 }
 
-function limitNote(box, limited, of) {
+/** T4015c: when this browser's free checks are used up, say so before anything runs, under the form. */
+export function drawAllowance(box, page = App.page) {
+  if (!page.atLimit()) { box.hidden = true; box.replaceChildren(); return; }
   const back = nextFreeUp();
-  box.append(el("div", { class: "limit-note", role: "alert" },
-    el("p", {}, el("strong", {}, limited === of ? "Nothing was checked." : `${limited} of ${of} searches were not run.`), " The free searches from this connection are used up for now (10 in 24 hours; one check uses 3, or 4 with release dates)."),
-    el("p", {}, back ? `They free up one by one, starting about ${back.toLocaleString()} (24 hours after the first search this browser made). That time is an estimate: the server does not send one.` : "They free up one by one over the 24 hours after they were used. The server does not send an exact time."),
-    el("p", {}, "Not checked says nothing about the business. The saved examples above use no searches and still work.")));
+  box.replaceChildren(
+    el("p", {}, "You have used today's free checks on this page. Get a free key (100 credits, no card) to keep going: ", link(TRIAL, "foxapis.com/trial", "Get a free FoxAPIs key: 100 credits, no card. Opens in a new tab"), "."),
+    el("p", {}, (back ? `Your free checks come back from about ${back.toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}. ` : "") + "Listing the companies that hold a name and the saved examples still work."));
+  box.hidden = false;
 }
 
 /** T4015: the companies that hold the name, as cards. Picking one reads its own records; nothing is read before. */
@@ -129,7 +136,7 @@ export function drawChoices(box, result, pick = (id) => App.page.choose(id)) {
   const heading = el("h2", { id: "result-heading", tabindex: "-1" }, result.status === "needs_disambiguation" ? result.question : `Companies under “${result.asked}”`);
   box.append(heading);
   if (result.status === "not_checked") {
-    if (result.reason === "limit") limitNote(box, 1, 1); else box.append(el("p", { class: "note" }, result.message));
+    box.append(el("p", { class: result.reason === "limit" ? "limit-note" : "note" }, result.message));
     box.hidden = false; showHeading(heading); return;
   }
   box.append(el("p", { class: "when" }, whenLine(result)), el("p", { class: "note" }, result.message));
@@ -152,8 +159,6 @@ export function drawResult(box, result) {
   const who = result.chosen ? (result.chosen.cik ? `Public records of ${result.chosen.name} (SEC ID ${result.chosen.cik})` : `State layoff notices under exactly “${result.chosen.name}”`) : `Public records under “${result.asked}”`;
   const heading = el("h2", { id: "result-heading", tabindex: "-1" }, who);
   box.append(heading);
-  const limited = result.findings.filter((f) => f.reason === "limit").length;
-  if (limited) limitNote(box, limited, result.findings.length);
   box.append(el("p", { class: "when" }, when), el("p", { class: "note" }, result.note));
   for (const f of result.findings) {
     const card = el("article", { class: `card ${f.status}` }, el("h3", { title: SOURCES[f.source]?.what || f.label }, f.label), el("p", { class: "status" }, WORD[f.status] || f.status), el("p", {}, f.summary));
@@ -177,7 +182,9 @@ function showHeading(heading) {
 async function start() {
   const form = document.querySelector("#check-form"), input = document.querySelector("#company"), releases = document.querySelector("#releases");
   const out = document.querySelector("#result"), say = document.querySelector("#check-status"), busy = document.querySelector("#check-busy"), button = form.querySelector("button");
-  if (allowanceMode() === "free") say.textContent = "This browser uses the larger free allowance of the public free server.";
+  const allowance = document.querySelector("#allowance"), examplesBox = document.querySelector("#examples-box");
+  App.page.onAllowance(() => drawAllowance(allowance));
+  App.page.readAllowance();   // T4015c: at the limit the page says so before anything runs
   /** Runs one step with the button showing it is working, then brings the result heading back to the top. */
   async function working(control, words, step) {
     const idle = control.textContent;
@@ -185,7 +192,8 @@ async function start() {
     say.textContent = words; busy.textContent = "Checking…";
     try {
       const result = await step();
-      say.textContent = result.ok ? "" : result.reason;
+      say.textContent = result.ok || result.limit ? "" : result.reason;   // the limit is said in the note under the form, with its link
+      if (result.limit) { allowance.scrollIntoView({ block: "center" }); return; }
     } finally {
       control.disabled = false; control.removeAttribute("aria-busy"); if (control === button) control.textContent = idle; busy.textContent = "";
     }
@@ -194,7 +202,11 @@ async function start() {
     if (heading && !out.hidden) requestAnimationFrame(() => showHeading(heading));
   }
   const pick = (id) => working(out.querySelector(`[data-choice="${CSS.escape(id)}"]`) || button, "Reading the records of the company you picked. This takes a few seconds.", () => App.page.choose(id, { includeReleases: releases.checked }));
-  App.page.onShow((r) => (r.status === "needs_disambiguation" ? drawChoices(out, r, pick) : drawResult(out, r)));
+  App.page.onShow((r) => {
+    const choosing = r.status === "needs_disambiguation";
+    if (examplesBox) examplesBox.open = !choosing;   // T4015c: the saved examples fold away while a choice is open, so the choices sit right under the form
+    return choosing ? drawChoices(out, r, pick) : drawResult(out, r);
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     working(button, "Looking up which companies hold this name. This takes a few seconds.", () => App.page.check(input.value, { includeReleases: releases.checked }));

@@ -1,4 +1,5 @@
 // Rows shaped as the live tools returned them on 2026-11-27.
+import "./no-live-calls.mjs";
 import test from "node:test";
 import assert from "node:assert";
 import { normalName, splitRows, finding, candidates, checkCompany, readReply } from "../site/js/records.js";

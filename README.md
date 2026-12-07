@@ -32,7 +32,7 @@ These are in `site/js/records.js`, so the form and the agents get the same facts
 
 ## Records and limits
 
-Four free tools at `https://foxapis.com/mcp/data`, none of which needs a key. **No paid call is made anywhere in this project.**
+The page and its agents ask `https://foxapis.com/api/page-check`, the page's own free allowance; it reads the same records as four free tools at `https://foxapis.com/mcp/data`, none of which needs a key. **No paid call is made anywhere in this project.**
 
 | Tool | What it returns |
 |---|---|
@@ -41,9 +41,11 @@ Four free tools at `https://foxapis.com/mcp/data`, none of which needs a key. **
 | `free_warn_search` | State layoff notices (WARN) |
 | `free_still_shipping` | Release dates of developer tools |
 
-They allow 10 searches in 24 hours from one connection, shared between them. One check uses 3: 1 to list the companies, 2 for the records of the one picked (4 with release dates). No people, sanctions, courts, credit, licences, reviews or bank details.
+The allowance is per browser: at least 4 full checks a day (a random id the browser keeps; the network address is only an abuse guard on the server, 100 searches a day for every browser on it together). Listing the companies that hold a name is free. A check of the company picked runs all of its searches or none: when the allowance cannot cover it, nothing runs and the page says "You have used today's free checks on this page. Get a free key (100 credits, no card) to keep going: https://foxapis.com/trial". No people, sanctions, courts, credit, licences, reviews or bank details.
 
 The searches run in the visitor's browser, also when another site's agent asks, so they count against that visitor's allowance.
+
+Tests never use the public allowance: the unit tests refuse any network call (`tests/no-live-calls.mjs`), the browser tests answer every request themselves, and the live check (`tests/live-page-check.mjs`) runs only with `FOXAPIS_TEST_KEY` set.
 
 ## Models and keys
 
