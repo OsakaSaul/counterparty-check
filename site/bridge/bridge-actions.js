@@ -5,7 +5,7 @@
 // The larger allowance of the public free server for our own callers (T3983 b) is gone: the page's allowance already gives every visitor at least 4 full checks a day.
 // T4015 (2026-12-06): a name never picks the company. check_company answers with the companies that hold the name and a question; the caller asks its visitor;
 // check_chosen_company reads the records of the one picked, by its SEC ID.
-import { normalName, findChoices, choicesAnswer, choiceById, checkChosen, savedIdentityReply } from "../js/records.js?v=4015c";
+import { normalName, findChoices, choicesAnswer, choiceById, checkChosen, savedIdentityReply } from "../js/records.js?v=9808";
 
 let examples = null;
 async function savedExamples() {

@@ -130,6 +130,8 @@ export const MAX_CHOICES = 6;
      the answer is LIMIT_MESSAGE. */
 export const PAGE_CHECK = "https://foxapis.com/api/page-check";
 export const LIMIT_MESSAGE = "You have used today's free checks on this page. Get a free key (100 credits, no card) to keep going: https://foxapis.com/trial";
+// T9808: the address guard refused, not this browser: a first visit on a busy office or mobile network must never read "you have used".
+export const BUSY_NETWORK_MESSAGE = "Too many free checks came from your network today: an office or mobile network shares one address. Your own free checks are untouched. Try again later, or get a free key (100 credits, no card) to keep going: https://foxapis.com/trial";
 export const SEARCHES_PER_CHECK = 2;   // records of the company picked: private fundraising notices and state layoff notices (one more with release dates)
 let tokenInMemory = null;
 const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -147,7 +149,7 @@ async function askPageOnce(body, { fetchImpl = fetch, signal, pageCheck = PAGE_C
     const response = await fetchImpl(pageCheck, { method: "POST", signal, headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify({ ...body, token: browserToken() }) });
     let data = null;
     try { data = JSON.parse(await response.text()); } catch { data = null; }
-    if (response.status === 429 && data?.detail === "limit_reached") return { state: "limit", searchesLeft: Number(data.searches_left) || 0, needed: Number(data.needed) || 0 };
+    if (response.status === 429 && data?.detail === "limit_reached") return { state: "limit", searchesLeft: Number(data.searches_left) || 0, needed: Number(data.needed) || 0, addressGuard: data.address_guard === true };
     if (response.status === 429) return { state: "error", message: String(data?.message || "Too many searches at once. Wait a few seconds and try again. Nothing was counted.") };
     if (!response.ok || !data || typeof data !== "object") return { state: "error", message: String(data?.detail || data?.error || `The search answered ${response.status}. Nothing was counted.`) };
     return { state: "ok", data };
@@ -208,7 +210,8 @@ export async function findChoices(name, { fetchImpl, signal, retryAfterMs, pageC
 export function choicesAnswer(asked, reply) {
   const base = { ok: true, asked, checkedAt: new Date().toISOString(), verdict: null, searchesUsed: 0 };
   if (reply.state !== "ok") return { ...base, status: "not_checked", reason: reply.state === "limit" ? "limit" : undefined, choices: [],
-    message: reply.state === "limit" ? `${LIMIT_MESSAGE} The saved examples still work.` : `Not checked: ${reply.message}` };
+    addressGuard: reply.addressGuard === true || undefined,
+    message: reply.state === "limit" ? `${reply.addressGuard ? BUSY_NETWORK_MESSAGE : LIMIT_MESSAGE} The saved examples still work.` : `Not checked: ${reply.message}` };
   const all = choicesFrom(asked, reply.rows);
   const choices = all.slice(0, MAX_CHOICES);
   return { ...base, status: "needs_disambiguation", needs_disambiguation: true, question: `Which ${asked} do you mean?`, choices: [...choices, NONE_OF_THESE(asked)], choiceCount: all.length,
@@ -264,7 +267,7 @@ export async function checkChosen(choice, { sources = ["raises", "layoffs"], fet
   if (!choice) return { ok: false, reason: "Pick one of the companies listed first." };
   const keys = sources.filter((key) => SOURCES[key] && key !== "identity" && !(choice.nameOnly && key === "raises"));   // a Form D notice always has an SEC ID: none for a business with no SEC filing
   const r = keys.length ? await askPage({ op: "check", name: choice.name, sources: keys }, { fetchImpl, signal, retryAfterMs, pageCheck, headers }) : { state: "ok", data: { sources: {} } };
-  if (r.state === "limit") return { ok: false, limit: true, reason: LIMIT_MESSAGE, searchesLeft: r.searchesLeft, searchesUsed: 0 };
+  if (r.state === "limit") return { ok: false, limit: true, addressGuard: r.addressGuard === true, reason: r.addressGuard ? BUSY_NETWORK_MESSAGE : LIMIT_MESSAGE, searchesLeft: r.searchesLeft, searchesUsed: 0 };
   const answered = r.state === "ok" ? r.data.sources || {} : {};
   const findings = [];
   if (!choice.nameOnly) {

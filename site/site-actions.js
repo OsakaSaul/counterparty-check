@@ -1,6 +1,6 @@
 // The page's operations as tools for the agents. All read: nothing here buys, books, writes or sends anything.
 // T4015 (2026-12-06): a name never picks the company. check_company lists the companies that hold the name; the visitor picks; check_chosen_company reads the records of that one.
-import { App } from "./js/app.js?v=4015c";
+import { App } from "./js/app.js?v=9808";
 
 const NAME = { type: "string", minLength: 2, maxLength: 120, description: "The business name exactly as the visitor gave it. Do not correct, extend or guess it." };
 

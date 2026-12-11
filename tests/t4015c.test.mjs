@@ -3,7 +3,7 @@
 import "./no-live-calls.mjs";
 import test from "node:test";
 import assert from "node:assert";
-import { findChoices, checkChosen, choiceById, browserToken, pageAllowance, LIMIT_MESSAGE, PAGE_CHECK } from "../site/js/records.js";
+import { findChoices, checkChosen, choiceById, browserToken, pageAllowance, LIMIT_MESSAGE, BUSY_NETWORK_MESSAGE, PAGE_CHECK } from "../site/js/records.js";
 
 const pageReply = (data, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(data) });
 const stripe = () => choiceById("cik:1691342", "Stripe, Inc.");
@@ -51,11 +51,11 @@ test("a search that failed on the server's side is Not checked, never nothing fo
   assert.match(layoffs.summary, /It was not counted/);
 });
 
-test("listing the companies at the address guard says the same sentence, and counts nothing", async () => {
+test("listing the companies at the address guard says the network is busy (T9808: never 'you have used' with searches left), and counts nothing", async () => {
   const fetchImpl = async () => pageReply({ detail: "limit_reached", message: LIMIT_MESSAGE, searches_left: 12, needed: 0, address_guard: true, searched: 0 }, 429);
   const out = await findChoices("Stripe", { fetchImpl });
   assert.strictEqual(out.status, "not_checked");
-  assert.ok(out.message.startsWith(LIMIT_MESSAGE));
+  assert.ok(out.message.startsWith(BUSY_NETWORK_MESSAGE));
   assert.strictEqual(out.searchesUsed, 0);
 });
 

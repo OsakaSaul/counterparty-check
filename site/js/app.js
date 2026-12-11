@@ -1,5 +1,5 @@
 // The page. Its form, the saved examples and the agents' tools all go through App.page, so they follow the same rules (records.js).
-import { SOURCES, normalName, findChoices, choicesAnswer, choiceById, checkChosen, savedIdentityReply, pageAllowance, LIMIT_MESSAGE, SEARCHES_PER_CHECK } from "./records.js?v=4015c";
+import { SOURCES, normalName, findChoices, choicesAnswer, choiceById, checkChosen, savedIdentityReply, pageAllowance, LIMIT_MESSAGE, BUSY_NETWORK_MESSAGE, SEARCHES_PER_CHECK } from "./records.js?v=9808";
 
 export const FULL_RECORD = "https://foxapis.com/api/?ref=counterparty-check";
 export const TRIAL = "https://foxapis.com/trial";
@@ -20,7 +20,7 @@ class Page {
     const open = this.last?.status === "needs_disambiguation" ? { question: this.last.question, choices: this.last.choices } : null;
     return { lastCheck: this.last, openChoice: open, savedExamples: this.examples.map((e) => ({ name: e.asked, id: e.cik ? `cik:${e.cik}` : null, capturedOn: e.capturedOn })), fullRecordPage: FULL_RECORD,
       limits: "Free, no account: at least 4 full checks a day in this browser. Listing the companies that hold a name is free, and so are the saved examples. The same question asked again within 24 hours is answered from this browser's memory. When the free checks are used up, nothing is run and the page says so.",
-      atLimit: this.atLimit(), ...(this.atLimit() ? { limitMessage: LIMIT_MESSAGE } : {}) };
+      atLimit: this.atLimit(), ...(this.atLimit() ? { limitMessage: this.allowance?.addressGuard ? BUSY_NETWORK_MESSAGE : LIMIT_MESSAGE } : {}) };
   }
 
   /** True when this browser's free allowance cannot cover a check. */
@@ -71,7 +71,7 @@ class Page {
     if (hit && Date.now() - hit.at < DAY) { const result = { ...hit.result, saved: false, fromMemory: true, memoryAt: hit.at }; this.show(result); return result; }
     const result = await checkChosen(choice, { sources, signal, otherChoices: listed.filter((c) => !c.nameOnly) });
     if (result.limit) {   // T4015c: refused before any search ran; the choices stay on screen
-      this.setAllowance({ ...(this.allowance || {}), searchesLeft: result.searchesLeft ?? 0, refused: true });
+      this.setAllowance({ ...(this.allowance || {}), searchesLeft: result.searchesLeft ?? 0, refused: true, addressGuard: result.addressGuard === true });
       return result;
     }
     if (result.ok) {
@@ -123,6 +123,11 @@ function whenLine(result) {
 /** T4015c: when this browser's free checks are used up, say so before anything runs, under the form. */
 export function drawAllowance(box, page = App.page) {
   if (!page.atLimit()) { box.hidden = true; box.replaceChildren(); return; }
+  if (page.allowance?.addressGuard) {   // T9808: the network's guard, not this browser: never "you have used"
+    box.replaceChildren(el("p", {}, "Too many free checks came from your network today: an office or mobile network shares one address. Your own free checks are untouched. Try again later, or get a free key (100 credits, no card) to keep going: ", link(TRIAL, "foxapis.com/trial", "Get a free FoxAPIs key: 100 credits, no card. Opens in a new tab"), "."),
+      el("p", {}, "Listing the companies that hold a name and the saved examples still work."));
+    box.hidden = false; return;
+  }
   const back = nextFreeUp();
   box.replaceChildren(
     el("p", {}, "You have used today's free checks on this page. Get a free key (100 credits, no card) to keep going: ", link(TRIAL, "foxapis.com/trial", "Get a free FoxAPIs key: 100 credits, no card. Opens in a new tab"), "."),
