@@ -78,7 +78,8 @@ export const API_KEY_PROVIDERS = [
     keyUrl: "https://aistudio.google.com/apikey",
     router: "https://generativelanguage.googleapis.com/v1beta/openai",
     model: "models/gemini-3.8-flash",
-    keyPrefixes: ["AIza"],
+    // Row 6503: AI Studio has issued "AQ." keys since mid-2026; older keys start "AIza".
+    keyPrefixes: ["AIza", "AQ."],
     accessNote: "Free tier",
   },
   {
