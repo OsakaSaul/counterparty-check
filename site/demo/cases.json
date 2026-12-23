@@ -3,7 +3,7 @@
     {
       "ok": true,
       "asked": "Intel",
-      "checkedAt": "2026-11-28T04:30:50.199Z",
+      "checkedAt": "2026-12-23T03:36:47.444Z",
       "findings": [
         {
           "source": "identity",
@@ -184,7 +184,7 @@
       ],
       "verdict": null,
       "note": "These are the public records tied to SEC ID 50863, each with its link. Records of other companies with similar names are listed as not this company. This does not say whether to deal with the business.",
-      "capturedOn": "2026-11-28",
+      "capturedOn": "2026-12-23",
       "cik": 50863,
       "domain": "intel.com",
       "chosen": {
@@ -197,7 +197,7 @@
     {
       "ok": true,
       "asked": "Databricks",
-      "checkedAt": "2026-11-28T04:31:01.001Z",
+      "checkedAt": "2026-12-23T03:36:52.403Z",
       "findings": [
         {
           "source": "identity",
@@ -324,7 +324,7 @@
       ],
       "verdict": null,
       "note": "These are the public records tied to SEC ID 1587468, each with its link. Records of other companies with similar names are listed as not this company. This does not say whether to deal with the business.",
-      "capturedOn": "2026-11-28",
+      "capturedOn": "2026-12-23",
       "cik": 1587468,
       "domain": "databricks.com",
       "chosen": {
@@ -337,7 +337,7 @@
     {
       "ok": true,
       "asked": "Peloton Interactive",
-      "checkedAt": "2026-11-29T05:08:40.198Z",
+      "checkedAt": "2026-12-23T03:36:56.868Z",
       "findings": [
         {
           "source": "identity",
@@ -377,7 +377,7 @@
       ],
       "verdict": null,
       "note": "These are the public records tied to SEC ID 1639825, each with its link. Records of other companies with similar names are listed as not this company. This does not say whether to deal with the business.",
-      "capturedOn": "2026-11-29",
+      "capturedOn": "2026-12-23",
       "cik": 1639825,
       "domain": "onepeloton.com",
       "chosen": {
